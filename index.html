@@ -1,0 +1,2914 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>最後之血 Last Blood</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07090e;
+      --panel: #0e131d;
+      --panel-2: #141c2b;
+      --line: rgba(148, 163, 184, 0.22);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --magenta: #ff2a6d;
+      --crimson: #e11d48;
+      --cyan: #00e5ff;
+      --sky: #38bdf8;
+      --emerald: #34d399;
+      --gold: #f5b942;
+      --orange: #fb923c;
+      --font: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      min-height: 100vh;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(rgba(0, 229, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 229, 255, 0.03) 1px, transparent 1px);
+      background-size: 28px 28px;
+      color: var(--text);
+      font-family: var(--font);
+      overflow-x: hidden;
+      line-height: 1.44;
+      display: flex;
+      flex-direction: column;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(255,255,255,0.03); }
+    ::-webkit-scrollbar-thumb { background: rgba(0,229,255,0.32); border-radius: 99px; }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      transition: transform 0.14s ease, filter 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+    button:disabled { opacity: 0.42; cursor: not-allowed; transform: none !important; filter: none !important; }
+    button:active:not(:disabled) { transform: scale(0.97); }
+    .svg-ico { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; vertical-align: middle; }
+
+    /* Loading Overlay */
+    #zip-loading {
+      position: fixed; inset: 0; z-index: 120;
+      background: rgba(7, 9, 14, 0.94);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+      transition: opacity 0.3s ease;
+    }
+    #zip-loading.hide { opacity: 0; pointer-events: none; }
+    .zip-load-card {
+      width: 100%; max-width: 440px;
+      background: var(--panel); border: 1.5px solid rgba(0, 229, 255, 0.55);
+      border-radius: 16px; padding: 22px; text-align: center;
+      box-shadow: 0 0 38px rgba(0, 229, 255, 0.2);
+    }
+    .zip-progress-track {
+      height: 10px; border-radius: 99px;
+      background: rgba(255,255,255,0.08); overflow: hidden; margin: 12px 0 6px;
+    }
+    .zip-progress-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--magenta), var(--cyan));
+      transition: width 0.16s ease;
+    }
+
+    /* Buttons & Pills */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 14px; border-radius: 10px; font-weight: 700; font-size: 13px;
+      background: #141d2e; border: 1px solid rgba(148,163,184,0.34); color: var(--text);
+    }
+    .btn:hover:not(:disabled) { border-color: var(--cyan); filter: brightness(1.12); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+    .btn-xs { padding: 3px 8px; font-size: 11px; border-radius: 7px; }
+    .btn-cyan { background: linear-gradient(135deg, #0891b2, #0e7490); border-color: var(--cyan); color: #ecfeff; }
+    .btn-gold { background: linear-gradient(135deg, #eab308, #ca8a04); border-color: #fef08a; color: #0f172a; }
+    .btn-magenta { background: linear-gradient(135deg, #db2777, #9f1239); border-color: var(--magenta); color: #fff; }
+    .btn-danger { background: linear-gradient(135deg, #dc2626, #991b1b); border-color: #fca5a5; color: #fff; }
+    .btn-end {
+      padding: 13px 18px; border-radius: 14px; font-size: 14.5px; font-weight: 900;
+      background: linear-gradient(135deg, #e11d48, #9f1239);
+      border: 2px solid #fda4af; color: #fff;
+      box-shadow: 0 6px 20px rgba(255, 42, 109, 0.42);
+      min-width: 168px;
+    }
+    .btn-end.glow {
+      background: linear-gradient(135deg, #f59e0b, #dc2626);
+      border-color: #fde047;
+      animation: pulseGlow 1.3s ease-in-out infinite;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 12px rgba(245,185,66,0.45); transform: scale(1); }
+      50% { box-shadow: 0 0 26px rgba(245,185,66,0.92); transform: scale(1.03); }
+    }
+
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 700;
+      border: 1px solid rgba(148,163,184,0.3); background: rgba(14,19,29,0.9);
+      white-space: nowrap;
+    }
+    .pill-cyan { border-color: rgba(0,229,255,0.6); color: #67e8f9; background: rgba(8,145,178,0.18); }
+    .pill-sky { border-color: rgba(56,189,248,0.65); color: #7dd3fc; background: rgba(14,116,144,0.24); }
+    .pill-gold { border-color: rgba(245,185,66,0.68); color: #fde047; background: rgba(161,98,7,0.24); }
+    .pill-dmg { border-color: rgba(255,42,109,0.68); color: #fda4af; background: rgba(136,19,55,0.35); }
+    .pill-emerald { border-color: rgba(52,211,153,0.6); color: #6ee7b7; background: rgba(6,78,59,0.32); }
+    .pill-warn { border-color: rgba(251,146,60,0.65); color: #fdba74; background: rgba(124,45,18,0.35); }
+    .pill-done { opacity: 0.58; text-decoration: line-through; }
+
+    /* Top Header */
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 14px; background: rgba(7, 9, 14, 0.95);
+      border-bottom: 1px solid rgba(0, 229, 255, 0.25);
+      position: sticky; top: 0; z-index: 30;
+    }
+    .topbar-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .brand {
+      font-size: 19px; font-weight: 900; letter-spacing: 0.08em;
+      background: linear-gradient(90deg, var(--magenta), var(--cyan));
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .stage-pills { display: flex; align-items: center; gap: 4px; }
+    .stage-pill {
+      font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 99px;
+      border: 1px solid #334155; color: #64748b; background: rgba(15,23,42,0.75);
+    }
+    .stage-pill.active { border-color: var(--cyan); color: #ecfeff; background: rgba(8,145,178,0.42); }
+    .stage-pill.done { color: var(--emerald); border-color: rgba(52,211,153,0.45); text-decoration: line-through; opacity: 0.72; }
+
+    /* Landing / Title Screen */
+    .landing {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      padding: 24px 16px;
+    }
+    .landing-inner { max-width: 1020px; width: 100%; display: flex; flex-direction: column; gap: 18px; }
+    .landing-hero { text-align: center; }
+    .landing-kicker { font-size: 12px; letter-spacing: 0.28em; color: var(--cyan); font-weight: 800; margin-bottom: 6px; }
+    .landing-title {
+      font-size: clamp(44px, 8vw, 72px); font-weight: 900; letter-spacing: 0.1em;
+      background: linear-gradient(120deg, #fff 14%, var(--cyan) 54%, var(--magenta) 95%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      filter: drop-shadow(0 6px 24px rgba(255,42,109,0.28));
+      margin-bottom: 12px;
+    }
+    .lore-box {
+      max-width: 780px; margin: 0 auto; padding: 14px 18px; border-radius: 14px;
+      background: rgba(14, 19, 29, 0.92); border: 1px solid rgba(0, 229, 255, 0.28);
+      font-size: 13.5px; color: #dbeafe; line-height: 1.72; text-align: left;
+      white-space: pre-line;
+    }
+    .rules-hint-line {
+      margin-top: 10px; font-size: 12.5px; color: var(--gold); font-weight: 700;
+    }
+    .role-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    .role-card {
+      padding: 18px; border-radius: 16px;
+      background: linear-gradient(160deg, #111827, #0a0e17);
+      border: 2px solid #263147;
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .role-card-top { display: flex; gap: 14px; align-items: flex-start; }
+    .role-passive-art {
+      width: 96px; aspect-ratio: 63 / 88; border-radius: 10px; overflow: hidden;
+      border: 1.5px solid rgba(255,255,255,0.25); background: #07090e; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .role-passive-art img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .role-name { font-size: 22px; font-weight: 900; margin-bottom: 4px; }
+    .role-ability-block {
+      background: rgba(7, 9, 14, 0.72); border: 1px solid rgba(148,163,184,0.2);
+      border-radius: 10px; padding: 9px 11px; font-size: 12px; color: #e2e8f0;
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .role-ability-row { display: flex; flex-direction: column; gap: 2px; }
+    .role-ability-label { font-size: 11px; font-weight: 800; color: var(--cyan); }
+    .prog-strip {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 9px 14px; border-radius: 12px;
+      background: rgba(14, 19, 29, 0.88); border: 1px solid rgba(148,163,184,0.25);
+      font-size: 12px; color: #cbd5e1;
+    }
+
+    /* Combat Grid */
+    .combat-wrap {
+      flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 10px;
+      padding: 10px 12px; max-width: 1620px; width: 100%; margin: 0 auto;
+    }
+    .combat-wrap.has-dock { padding-bottom: 224px; }
+    @media (max-width: 1060px) {
+      .combat-wrap { grid-template-columns: 1fr; }
+      .log-aside { max-height: 220px !important; }
+      .combat-wrap.has-dock { padding-bottom: 274px; }
+    }
+    .main-col { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+    .panel {
+      background: rgba(14, 19, 29, 0.94); border: 1px solid var(--line);
+      border-radius: 14px; padding: 10px 12px;
+    }
+
+    /* Enemy Arena */
+    .enemy-arena { display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; justify-content: center; }
+    .enemy-card {
+      flex: 1 1 390px; max-width: 600px; border-radius: 14px; padding: 12px 14px;
+      background: linear-gradient(155deg, #1b2232 0%, #0e131d 65%, #1d1220 100%);
+      border: 2px solid #64748b; box-shadow: 0 10px 26px rgba(0,0,0,0.55);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .enemy-card.boss {
+      border-color: var(--cyan);
+      background: linear-gradient(155deg, #101b2e 0%, #0b0f19 60%, #270e23 100%);
+      box-shadow: 0 0 24px rgba(0,229,255,0.2);
+    }
+    .enemy-card.dying { border-color: var(--gold); box-shadow: 0 0 28px rgba(245,185,66,0.45); }
+    .enemy-card.inspect-focus { border-color: var(--gold) !important; animation: inspectPulse 1.5s ease-in-out infinite; }
+    @keyframes inspectPulse {
+      0%, 100% { box-shadow: 0 0 14px rgba(245,185,66,0.4); }
+      50% { box-shadow: 0 0 28px rgba(255,42,109,0.7); }
+    }
+    .enemy-top { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; }
+    .card-thumb {
+      width: 72px; aspect-ratio: 63 / 88; border-radius: 8px; overflow: hidden;
+      border: 1px solid rgba(148,163,184,0.45); background: #07090e; flex-shrink: 0;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+    .card-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .enemy-code { font-size: 20px; font-weight: 900; color: #f8fafc; }
+    .enemy-sub { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; color: var(--orange); }
+    .enemy-card.boss .enemy-sub { color: var(--cyan); }
+    .enemy-hp { font-size: 24px; font-weight: 900; color: var(--gold); line-height: 1; }
+    .enemy-hp-max { font-size: 13px; color: var(--muted); }
+    .hp-bar-wrap { position: relative; padding-top: 15px; }
+    .hp-half-tag {
+      position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+      font-size: 10px; font-weight: 800; color: var(--gold);
+      background: #0b0f18; border: 1px solid rgba(245,185,66,0.58);
+      border-radius: 4px; padding: 0 6px; white-space: nowrap; z-index: 3;
+    }
+    .hp-track {
+      position: relative; height: 13px; border-radius: 99px;
+      background: rgba(0,0,0,0.68); border: 1px solid rgba(255,255,255,0.14); overflow: hidden;
+    }
+    .hp-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #991b1b, #ef4444 58%, #f59e0b); transition: width 0.25s ease; }
+    .hp-half-line { position: absolute; top: 0; bottom: 0; left: 50%; border-left: 2px dashed #fde047; z-index: 2; pointer-events: none; }
+
+    .ok-box {
+      padding: 7px 10px; border-radius: 10px;
+      background: rgba(0,0,0,0.5); border: 1.5px solid #f5b942;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .ok-box.done { border-color: #fde047; background: rgba(161,98,7,0.28); }
+    .ok-track { height: 8px; border-radius: 99px; background: rgba(255,255,255,0.1); overflow: hidden; }
+    .ok-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #f97316, #fde047); transition: width 0.2s ease; }
+
+    .pips { display: inline-flex; align-items: center; gap: 4px; }
+    .pip {
+      width: 14px; height: 14px; border-radius: 50%;
+      border: 1.5px solid rgba(251,146,60,0.65); background: rgba(0,0,0,0.5); display: inline-block;
+    }
+    .pip.filled { background: radial-gradient(circle at 35% 35%, #fef08a, #fb923c 70%, #c2410c); box-shadow: 0 0 9px rgba(251,146,60,0.75); border-color: #fef08a; }
+    .pip.shatter { animation: pipShatter 0.55s ease; }
+    @keyframes pipShatter {
+      0% { transform: scale(1); background: #fff; box-shadow: 0 0 18px var(--magenta); }
+      45% { transform: scale(1.7) rotate(20deg); background: var(--magenta); }
+      100% { transform: scale(1); }
+    }
+
+    .atk-list { display: flex; flex-direction: column; gap: 4px; }
+    .atk-row {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 800;
+      background: linear-gradient(90deg, rgba(52,211,153,0.12), rgba(14,19,29,0.7), rgba(255,42,109,0.15));
+      border: 1px solid rgba(148,163,184,0.28);
+    }
+
+    .boss-actions { flex: 1 1 300px; max-width: 520px; display: flex; flex-direction: column; gap: 7px; }
+    .boss-act-card {
+      border-radius: 12px; padding: 8px 10px;
+      background: #121a28; border: 1.5px solid rgba(0,229,255,0.45);
+      display: flex; gap: 9px; align-items: center;
+    }
+    .boss-act-card.shatter-flash { border-color: #fde047; box-shadow: 0 0 20px rgba(245,185,66,0.55); }
+
+    /* Class Panel & Action/Items */
+    .tactical-grid { display: grid; grid-template-columns: 336px 1fr; gap: 9px; }
+    @media (max-width: 880px) { .tactical-grid { grid-template-columns: 1fr; } }
+    .class-panel {
+      background: linear-gradient(155deg, #131b2c, #0a0e18);
+      border: 1.5px solid rgba(148,163,184,0.42); border-radius: 12px; padding: 9px 11px;
+      display: flex; flex-direction: column; gap: 7px;
+    }
+    .class-panel-top { display: flex; gap: 9px; align-items: flex-start; }
+    .class-thumb {
+      width: 54px; aspect-ratio: 63 / 88; border-radius: 7px; overflow: hidden;
+      border: 1px solid rgba(255,255,255,0.28); background: #07090e; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .class-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .class-text-box { font-size: 11px; color: #e2e8f0; line-height: 1.38; }
+    .class-flip-box {
+      padding: 6px 8px; border-radius: 8px;
+      background: rgba(7, 9, 14, 0.72); border: 1px solid rgba(148,163,184,0.25);
+      display: flex; flex-direction: column; gap: 4px;
+    }
+
+    /* Held items bar — PERMANENT name + full purpose text */
+    .held-items-grid { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 6px; }
+    .held-item-card {
+      display: flex; align-items: center; gap: 7px; text-align: left;
+      padding: 5px 9px 5px 5px; border-radius: 10px;
+      background: #141c2c; border: 1.5px solid rgba(148,163,184,0.4);
+      max-width: 280px;
+    }
+    .held-item-card:hover:not(:disabled) { border-color: var(--gold); background: #1c263b; }
+    .held-item-thumb {
+      width: 34px; aspect-ratio: 63 / 88; border-radius: 5px; overflow: hidden;
+      background: #07090e; border: 1px solid rgba(255,255,255,0.2); flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .held-item-thumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .held-item-info { display: flex; flex-direction: column; gap: 1px; }
+    .held-item-name { font-size: 12px; font-weight: 900; color: var(--gold); }
+    .held-item-desc { font-size: 10.5px; color: #cbd5e1; line-height: 1.3; }
+
+    /* Action Rows */
+    .rows-wrap { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 7px; }
+    .action-row {
+      flex: 1 1 220px; display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
+      padding: 6px 9px; border-radius: 10px; cursor: pointer;
+      border: 1.5px solid #334155; background: rgba(7,9,14,0.78); min-height: 44px;
+    }
+    .action-row.selected { border-color: var(--cyan); background: rgba(0,229,255,0.1); }
+    .action-row.closed { border-color: #475569; opacity: 0.72; cursor: default; }
+    .row-tag { font-size: 10.5px; font-weight: 800; padding: 2px 6px; border-radius: 6px; background: #0f172a; color: var(--emerald); border: 1px solid rgba(52,211,153,0.45); }
+    .action-row.closed .row-tag { color: var(--magenta); border-color: rgba(255,42,109,0.45); }
+    .row-stat { font-size: 10px; color: var(--muted); }
+    .mini-card {
+      font-size: 11px; font-weight: 800; padding: 2px 7px; border-radius: 6px;
+      background: #1e293b; border: 1px solid #475569; color: #e2e8f0;
+    }
+    .mini-card.finisher { background: #3b0a20; border-color: var(--magenta); color: #fecdd3; }
+
+    /* Hand Cards */
+    .hand-area { display: flex; gap: 10px; align-items: stretch; flex-wrap: wrap; }
+    .hand-grid { flex: 1 1 560px; display: grid; grid-template-columns: repeat(auto-fill, minmax(156px, 1fr)); gap: 8px; }
+    .end-col { display: flex; flex-direction: column; justify-content: center; gap: 6px; flex: 0 0 auto; }
+    @media (max-width: 780px) { .end-col { width: 100%; } .btn-end { width: 100%; } }
+
+    .pcard {
+      position: relative; border-radius: 12px; overflow: hidden;
+      display: flex; flex-direction: column; justify-content: space-between;
+      text-align: left; background: #0b0f18; border: 2px solid #475569; padding: 0;
+    }
+    .pcard:hover:not(:disabled) { transform: translateY(-5px); z-index: 12; }
+    .pcard.is-finisher {
+      border-color: var(--magenta);
+      background: linear-gradient(155deg, #2d0c1c 0%, #160a14 100%);
+      box-shadow: 0 0 12px rgba(255,42,109,0.3);
+    }
+    .pcard.fresh { box-shadow: 0 0 16px rgba(245,185,66,0.68); animation: drawIn 0.28s ease-out; }
+    @keyframes drawIn {
+      0% { transform: scale(0.88) translateY(12px); opacity: 0.4; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    .pcard.first-glow { border-color: #fde047 !important; box-shadow: 0 0 16px rgba(245,185,66,0.72); }
+    .pcard-art-frame {
+      position: relative; width: 100%; aspect-ratio: 63 / 88;
+      background: #07090e; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      overflow: hidden;
+    }
+    .pcard-art-frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .pcard-top-badges {
+      position: absolute; top: 4px; left: 4px; right: 4px;
+      display: flex; align-items: center; justify-content: space-between; gap: 3px; z-index: 4;
+      pointer-events: none;
+    }
+    .zoom-btn {
+      pointer-events: auto; padding: 1px 5px; border-radius: 5px;
+      background: rgba(7,9,14,0.88); border: 1px solid rgba(255,255,255,0.35);
+      color: #e2e8f0; font-size: 10px; font-weight: 700;
+    }
+    .zoom-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+    .state-tag { font-size: 9.5px; font-weight: 900; padding: 1px 5px; border-radius: 4px; }
+    .tag-fresh { background: #fde047; color: #0f172a; }
+    .tag-retained { background: #065f46; color: #a7f3d0; border: 1px solid var(--emerald); }
+    .tag-fin { background: #881337; color: #ffe4e6; border: 1px solid var(--magenta); }
+
+    .pcard-caption {
+      padding: 6px 7px; border-top: 1px solid rgba(148,163,184,0.2);
+      background: rgba(7,9,14,0.92); display: flex; flex-direction: column; gap: 3px;
+    }
+    .pcard.is-finisher .pcard-caption { background: rgba(45, 10, 26, 0.94); border-top-color: rgba(255,42,109,0.5); }
+    .pcard-cap-name { font-size: 12px; font-weight: 900; color: #f8fafc; line-height: 1.25; }
+    .pcard.is-finisher .pcard-cap-name { color: #fda4af; }
+    .pcard-cap-desc { font-size: 10px; color: #cbd5e1; line-height: 1.3; }
+    .pcard-cap-preview { font-size: 10px; font-weight: 800; color: var(--cyan); }
+    .pcard-fallback-body {
+      padding: 24px 8px 8px; width: 100%; height: 100%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center;
+    }
+    .pcard-icons { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; }
+    .ico-badge {
+      display: inline-flex; align-items: center; gap: 3px;
+      padding: 2px 6px; border-radius: 6px; font-size: 11px; font-weight: 900;
+      background: rgba(7,9,14,0.82); border: 1px solid rgba(255,255,255,0.28); color: #fff;
+    }
+    .ico-badge.boosted { border-color: #fde047; color: #fde047; background: rgba(153,27,27,0.85); }
+
+    /* Non-Obstructing Bottom Decision Dock */
+    #dock-root {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+      pointer-events: none; display: flex; justify-content: center; padding: 0 10px 10px;
+    }
+    .dock-bar {
+      pointer-events: auto; width: 100%; max-width: 1020px;
+      background: linear-gradient(180deg, rgba(16, 22, 36, 0.98), rgba(8, 11, 18, 0.99));
+      border: 2px solid var(--gold); border-radius: 16px;
+      box-shadow: 0 -8px 32px rgba(0,0,0,0.82), 0 0 22px rgba(245,185,66,0.32);
+      padding: 12px 14px; animation: dockUp 0.2s ease-out;
+    }
+    @keyframes dockUp { 0% { transform: translateY(24px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
+    .dock-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 8px; }
+    .dock-title { font-size: 15px; font-weight: 900; color: #fde047; }
+    .dock-sub { font-size: 11.5px; color: #cbd5e1; }
+    .dock-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 9px; }
+    .dock-btn {
+      text-align: left; padding: 10px 12px; border-radius: 12px;
+      background: #141d30; border: 2px solid #334155;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .dock-btn:hover { border-color: #fde047; background: rgba(161,98,7,0.22); transform: translateY(-2px); }
+    .dock-btn.fire { border-color: rgba(255,42,109,0.75); background: rgba(127,29,29,0.26); }
+    .dock-btn.mountain { border-color: rgba(56,189,248,0.75); background: rgba(12,74,110,0.26); }
+    .dock-btn.spring { border-color: rgba(52,211,153,0.72); background: rgba(6,78,59,0.26); }
+    .dock-btn.shadow { border-color: rgba(0,229,255,0.72); background: rgba(8,145,178,0.22); }
+    .dock-btn-title { font-size: 14px; font-weight: 900; display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .dock-btn-desc { font-size: 11.5px; color: #e2e8f0; }
+
+    /* Log */
+    .log-aside {
+      display: flex; flex-direction: column; max-height: calc(100vh - 76px);
+      background: rgba(10, 14, 24, 0.92); border: 1px solid var(--line); border-radius: 14px; padding: 9px 11px;
+    }
+    .log-title { font-size: 13px; font-weight: 900; color: var(--cyan); padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid #1e293b; }
+    .log-body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; }
+    .log-normal { color: #cbd5e1; }
+    .log-dmg { color: #fbbf24; }
+    .log-enemy { color: #fb7185; }
+    .log-good { color: #6ee7b7; }
+    .log-gold { color: #fde047; font-weight: 700; }
+    .log-turn { color: #64748b; margin-right: 4px; }
+
+    /* Supply & End */
+    .supply-wrap { max-width: 1160px; width: 100%; margin: 0 auto; padding: 16px 14px; display: flex; flex-direction: column; gap: 14px; }
+    .supply-banner {
+      text-align: center; padding: 16px; border-radius: 16px;
+      background: linear-gradient(90deg, rgba(0,229,255,0.16), rgba(14,19,29,0.96), rgba(255,42,109,0.16));
+      border: 1.5px solid rgba(0,229,255,0.5);
+    }
+    .supply-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+    .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+    .shop-card {
+      display: flex; gap: 10px; align-items: flex-start;
+      padding: 10px; border-radius: 12px;
+      background: #131b2c; border: 1.5px solid #334155;
+    }
+    .shop-card-art {
+      width: 60px; aspect-ratio: 63 / 88; border-radius: 8px; overflow: hidden;
+      background: #07090e; border: 1px solid rgba(255,255,255,0.2); flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .shop-card-art img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .selected-glow { outline: 3px solid #fde047; box-shadow: 0 0 18px rgba(245,185,66,0.55); border-radius: 12px; }
+
+    .end-wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: 22px 14px; }
+    .end-card {
+      max-width: 540px; width: 100%; text-align: center; padding: 28px 22px; border-radius: 20px;
+      background: linear-gradient(160deg, #111827, #0a0e18); border: 2px solid var(--cyan);
+    }
+    .end-card.defeat { border-color: var(--magenta); background: linear-gradient(160deg, #241019, #0c080c); }
+    .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 16px 0 20px; text-align: left; }
+    .stat-tile { padding: 9px 11px; border-radius: 10px; background: rgba(0,0,0,0.42); border: 1px solid #334155; font-size: 11.5px; color: var(--muted); }
+    .stat-tile b { display: block; font-size: 20px; color: var(--gold); margin-top: 2px; }
+
+    /* Modals & Rules Tabs */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60; background: rgba(2,6,14,0.85); backdrop-filter: blur(5px);
+      display: flex; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-box {
+      max-width: 840px; width: 100%; max-height: 90vh; overflow-y: auto;
+      background: #0e131d; border: 2px solid rgba(0,229,255,0.55); border-radius: 18px; padding: 18px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.88);
+    }
+    .modal-title { font-size: 19px; font-weight: 900; color: var(--cyan); margin-bottom: 6px; }
+    .modal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 9px; margin: 12px 0; }
+    .choice-card {
+      text-align: left; padding: 10px; border-radius: 12px;
+      background: #141c2c; border: 1.5px solid #334155;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .choice-card.finisher { border-color: var(--magenta); background: #2d0c1c; }
+    .choice-card:hover { border-color: var(--cyan); }
+    .choice-card.on { outline: 2px solid #fde047; }
+    .callout { padding: 10px 12px; border-radius: 10px; background: rgba(8,145,178,0.14); border: 1px solid rgba(0,229,255,0.4); font-size: 12.5px; margin-bottom: 10px; line-height: 1.55; }
+    .callout-gold { background: rgba(161,98,7,0.2); border-color: var(--gold); color: #fef08a; }
+    .list-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 10px; border-radius: 10px; background: #131b2c; border: 1px solid #334155; font-size: 12px;
+    }
+    .list-row.finisher { background: #2d0c1c; border-color: var(--magenta); }
+    .tab-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; border-bottom: 1px solid #1e293b; padding-bottom: 8px; }
+    .tab-btn {
+      padding: 6px 11px; border-radius: 8px; font-size: 12px; font-weight: 800;
+      background: #141c2c; border: 1px solid #334155; color: #cbd5e1;
+    }
+    .tab-btn.active { border-color: var(--cyan); background: rgba(0,229,255,0.18); color: #ecfeff; }
+    .rule-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .rule-table th, .rule-table td { border: 1px solid #263147; padding: 7px 9px; text-align: left; vertical-align: top; }
+    .rule-table th { background: #141c2c; color: var(--cyan); }
+    .step-flow { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+    .step-item { padding: 8px 11px; border-radius: 10px; background: #131b2c; border-left: 3px solid var(--cyan); font-size: 12.5px; }
+    .step-item.warn { border-left-color: var(--gold); background: rgba(161,98,7,0.14); }
+    .slider-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px; margin: 8px 0; }
+    .slider-row input[type=range] { flex: 1; accent-color: var(--cyan); }
+
+    /* FX */
+    #fx-root { position: fixed; inset: 0; pointer-events: none; z-index: 80; overflow: hidden; }
+    .float-fx {
+      position: fixed; font-weight: 900; font-size: clamp(18px, 2.8vw, 26px);
+      white-space: nowrap; text-shadow: 0 3px 12px rgba(0,0,0,0.95);
+      animation: floatUp 1.05s ease-out forwards;
+    }
+    @keyframes floatUp {
+      0% { opacity: 0; transform: translate(-50%, 10px) scale(0.85); }
+      18% { opacity: 1; transform: translate(-50%, -8px) scale(1.12); }
+      100% { opacity: 0; transform: translate(-50%, -58px) scale(0.95); }
+    }
+    .hit-shake { animation: shake 0.34s ease; }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+  </style>
+</head>
+<body>
+  <div id="zip-loading">
+    <div class="zip-load-card">
+      <div style="font-size:17px;font-weight:900;color:var(--cyan);">《最後之血》Last Blood</div>
+      <div id="zip-load-text" style="font-size:12.5px;color:#cbd5e1;margin-top:8px;">貼圖: 載入中… 0/16</div>
+      <div class="zip-progress-track"><div id="zip-load-bar" class="zip-progress-fill"></div></div>
+      <div style="font-size:11px;color:#64748b;">純 JS 解壓縮・自動偵測外圍白邊與細白分隔線</div>
+    </div>
+  </div>
+  <div id="app" style="flex:1;display:flex;flex-direction:column;min-height:100vh;"></div>
+  <div id="dock-root"></div>
+  <div id="modal-root"></div>
+  <div id="fx-root"></div>
+
+  <script>
+    /* =====================================================================
+     * (1) CONFIG / SVG_ICONS / UTILS
+     * ===================================================================== */
+    const ICO = {
+      dmg: `<span class="svg-ico" style="color:#ff2a6d;"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.4 5.2 5.6-.8-2.8 5 4.8 3.2-5.4 1.6.8 5.6-5.4-2.8-5.4 2.8.8-5.6L2 14.6l4.8-3.2L4 6.4l5.6.8z"/></svg></span>`,
+      shield: `<span class="svg-ico" style="color:#38bdf8;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="M12 8v7M8.5 11.5h7"/></svg></span>`,
+      resetShield: `<span class="svg-ico" style="color:#38bdf8;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7l4 1.5V12c0 2.6-1.8 4.2-4 4.8-2.2-.6-4-2.2-4-4.8V8.5L12 7z"/></svg></span>`,
+      dodge: `<span class="svg-ico" style="color:#34d399;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="15" cy="5" r="2"/><path d="M5 17l4-4 3 2 4-5 3 2M8 21l3-6"/></svg></span>`,
+      draw: `<span class="svg-ico" style="color:#f5b942;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v8M8 12h8"/></svg></span>`,
+      row: `<span class="svg-ico" style="color:#00e5ff;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M4 7h9v10H4zM13 12h7m-3-3.5L20.5 12 17 15.5"/></svg></span>`,
+      shuriken: `<span class="svg-ico" style="color:#00e5ff;"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.6 7.4L22 12l-7.4 2.6L12 22l-2.6-7.4L2 12l7.4-2.6L12 2z"/><circle cx="12" cy="12" r="2.2" fill="#07090e"/></svg></span>`,
+      hour: `<span class="svg-ico" style="color:#fb923c;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M6 2h12M6 22h12M7 2v4l5 6-5 6v4M17 2v4l-5 6 5 6v4"/></svg></span>`,
+      gear: `<span class="svg-ico" style="color:#f5b942;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg></span>`,
+      hit: `<span class="svg-ico" style="color:#34d399;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="12" r="9"/><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="2"/></svg></span>`,
+      heal: `<span class="svg-ico" style="color:#34d399;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8"><path d="M12 5v14M5 12h14"/></svg></span>`,
+      coin: `<span class="svg-ico" style="color:#f5b942;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9" fill="currentColor" opacity=".2"/><path d="M12 7v10M9 10h6M9 14h6"/></svg></span>`,
+      deck: `<span class="svg-ico"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 7h6M9 11h6"/></svg></span>`,
+      soundOn: `<span class="svg-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg></span>`,
+      soundOff: `<span class="svg-ico"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M22 9l-6 6M16 9l6 6"/></svg></span>`,
+    };
+
+    const FALLBACK_BACK_SVG = {
+      player: `<svg viewBox="0 0 63 88" width="100%" height="100%"><rect width="63" height="88" rx="6" fill="#07090e" stroke="#00e5ff" stroke-width="2"/><path d="M31.5 22C31.5 22 46 42 46 52C46 60 39.5 66 31.5 66C23.5 66 17 60 17 52C17 42 31.5 22 31.5 22Z" fill="#dc2626" stroke="#ff2a6d" stroke-width="1.5"/></svg>`,
+      item: `<svg viewBox="0 0 63 88" width="100%" height="100%"><rect width="63" height="88" rx="6" fill="#0b0d12" stroke="#cbd5e1" stroke-width="2"/><polygon points="31.5,24 49,34 49,54 31.5,64 14,54 14,34" fill="none" stroke="#e2e8f0" stroke-width="2.5"/><polygon points="31.5,32 41,38 41,50 31.5,56 22,50 22,38" fill="#f5b942" stroke="#fef08a" stroke-width="1"/></svg>`,
+      enemy: `<svg viewBox="0 0 63 88" width="100%" height="100%"><rect width="63" height="88" rx="6" fill="#18202c" stroke="#94a3b8" stroke-width="2"/><polygon points="31.5,24 50,44 31.5,64 13,44" fill="#0e131d" stroke="#ff2a6d" stroke-width="2"/><circle cx="31.5" cy="44" r="5" fill="#ff2a6d"/></svg>`,
+      boss: `<svg viewBox="0 0 63 88" width="100%" height="100%"><rect width="63" height="88" rx="6" fill="#0e131d" stroke="#00e5ff" stroke-width="2"/><polygon points="31.5,22 51,44 31.5,66 12,44" fill="#07090e" stroke="#ff2a6d" stroke-width="2"/><circle cx="31.5" cy="44" r="7" fill="#00e5ff"/><circle cx="31.5" cy="44" r="3" fill="#ff2a6d"/></svg>`,
+    };
+
+    const SFX = {
+      ctx: null, muted: false,
+      ensure() {
+        if (!this.ctx && (window.AudioContext || window.webkitAudioContext)) {
+          this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+      },
+      tone(freq, dur = 0.12, type = 'triangle', vol = 0.1, slide = 0) {
+        if (this.muted) return;
+        try {
+          this.ensure(); if (!this.ctx) return;
+          const now = this.ctx.currentTime;
+          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o.type = type; o.frequency.setValueAtTime(freq, now);
+          if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), now + dur);
+          g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+          o.connect(g); g.connect(this.ctx.destination); o.start(now); o.stop(now + dur);
+        } catch (e) {}
+      },
+      card() { this.tone(540, 0.07, 'triangle', 0.09, -180); },
+      draw() { this.tone(680, 0.08, 'sine', 0.09, 190); },
+      shuffle() { this.tone(360, 0.07, 'triangle', 0.08, 160); setTimeout(() => this.tone(500, 0.07, 'triangle', 0.08, -120), 60); },
+      slash() { this.tone(240, 0.13, 'sawtooth', 0.11, -150); this.tone(720, 0.08, 'square', 0.05, -360); },
+      shuriken() { this.tone(940, 0.08, 'sine', 0.09, 320); },
+      shield() { this.tone(340, 0.14, 'sine', 0.1, 130); },
+      dodge() { this.tone(680, 0.11, 'triangle', 0.09, 240); },
+      flip() { this.tone(440, 0.09, 'sine', 0.1, 220); setTimeout(() => this.tone(660, 0.11, 'triangle', 0.09), 70); },
+      coin() { this.tone(1046, 0.08, 'sine', 0.1); setTimeout(() => this.tone(1318, 0.14, 'sine', 0.11), 65); },
+      charge() { this.tone(190, 0.15, 'square', 0.08, -35); },
+      shatter() {
+        this.tone(900, 0.09, 'sawtooth', 0.14, -520);
+        setTimeout(() => this.tone(520, 0.16, 'square', 0.12, -360), 45);
+        setTimeout(() => this.tone(1340, 0.11, 'triangle', 0.1, -600), 90);
+      },
+      enemyHit() { this.tone(120, 0.24, 'sawtooth', 0.15, -65); },
+      bossDraw() { this.tone(140, 0.34, 'sawtooth', 0.12, 95); },
+      victory() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => this.tone(f, 0.26, 'triangle', 0.12), i * 100)); },
+      defeat() { [280, 220, 175, 130].forEach((f, i) => setTimeout(() => this.tone(f, 0.3, 'sawtooth', 0.11, -20), i * 135)); },
+    };
+
+    let _uid = 1;
+    const nextUid = (p = 'u') => `${p}_${_uid++}`;
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+    const shuffle = (arr) => {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    };
+    const esc = (s) => String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const cardDisplayName = (c) => c.finisher ? `！${c.name}！` : c.name;
+
+    function spawnFX(text, color = '#f5b942', x = 50, y = 24) {
+      const root = document.getElementById('fx-root');
+      if (!root) return;
+      const el = document.createElement('div');
+      el.className = 'float-fx';
+      el.style.left = `${x}%`; el.style.top = `${y}%`; el.style.color = color;
+      el.textContent = text;
+      root.appendChild(el);
+      setTimeout(() => el.remove(), 1080);
+    }
+
+    function formatCardDesc(card) {
+      const p = [];
+      if (card.optionalFlip) p.push('在執行圖示效果之前或之後翻面');
+      for (const e of card.effects) {
+        if (e.t === 'dmg') p.push(`傷害 ${e.v}`);
+        else if (e.t === 'shield') p.push(`護盾 ${e.v}`);
+        else if (e.t === 'dodge') p.push(`閃避 ${e.v}`);
+        else if (e.t === 'shuriken') p.push(`手裡劍 ${e.v}`);
+        else if (e.t === 'draw') p.push(`抽牌 ${e.v}`);
+        else if (e.t === 'addRow') p.push(`+${e.v} 行動列`);
+        else if (e.t === 'flipStance') p.push('將「侵略如火／不動如山」翻面');
+        else if (e.t === 'scry') p.push(`檢視牌庫頂 ${e.v} 張牌，棄掉任意張數後依任意次序放回`);
+        else if (e.t === 'deploy') p.push(`從牌庫和棄牌堆挑出 ${e.v} 張牌，重洗牌庫後依任意順序放回`);
+        else if (e.t === 'ambushDraw') p.push('如果這是本回合第一張牌：抽牌 1');
+        else if (e.t === 'nextDraw') p.push(`下回合開始時：抽牌 ${e.v}`);
+        else if (e.t === 'dynDmg' || e.t === 'bloodShield' || e.t === 'flag') p.push(e.text);
+      }
+      return p.join('、');
+    }
+
+    /* =====================================================================
+     * (2) IMG_ZIP_LOADER (Pure JS ZIP Parser + Hard-coded White-Margin Auto-Crop)
+     * ===================================================================== */
+    const ZIP_SHEET_SPECS = [
+      { id: 'player_back',    suffix: '角色/玩家牌背-01.jpg',             cols: 3, rows: 3, cells: [{ idx: 0, key: 'playerBack' }] },
+      { id: 'ninja_basic',    suffix: '角色/忍者/基本牌-01.jpg',           cols: 3, rows: 3, cells: [
+        { idx: 0, key: 'ninja_passive' }, { idx: 1, key: 'ninja_flip_front' }, { idx: 2, key: 'ninja_flip_back' },
+        { idx: 3, key: 'ninja_b3' }, { idx: 4, key: 'ninja_b4' }, { idx: 5, key: 'ninja_b5' },
+        { idx: 6, key: 'ninja_b6' }, { idx: 7, key: 'ninja_b7' }, { idx: 8, key: 'ninja_b8' },
+      ]},
+      { id: 'ninja_r1',       suffix: '角色/忍者/獎勵牌-01.jpg',           cols: 3, rows: 3, cells: Array.from({ length: 9 }, (_, idx) => ({ idx, key: `ninja_r1_${idx}` })) },
+      { id: 'ninja_r2',       suffix: '角色/忍者/獎勵牌-02.jpg',           cols: 3, rows: 3, cells: Array.from({ length: 9 }, (_, idx) => ({ idx, key: `ninja_r2_${idx}` })) },
+      { id: 'samurai_basic',  suffix: '角色/武士/基本牌-01.jpg',           cols: 3, rows: 3, cells: [
+        { idx: 0, key: 'samurai_passive' }, { idx: 1, key: 'samurai_flip_front' }, { idx: 2, key: 'samurai_flip_back' },
+        { idx: 3, key: 'samurai_b3' }, { idx: 4, key: 'samurai_b4' }, { idx: 5, key: 'samurai_b5' },
+        { idx: 6, key: 'samurai_b6' }, { idx: 7, key: 'samurai_b7' }, { idx: 8, key: 'samurai_b8' },
+      ]},
+      { id: 'samurai_r1',     suffix: '角色/武士/獎勵牌-01.jpg',           cols: 3, rows: 3, cells: Array.from({ length: 9 }, (_, idx) => ({ idx, key: `samurai_r1_${idx}` })) },
+      { id: 'samurai_r2',     suffix: '角色/武士/獎勵牌-02.jpg',           cols: 3, rows: 3, cells: Array.from({ length: 9 }, (_, idx) => ({ idx, key: `samurai_r2_${idx}` })) },
+      { id: 'items',          suffix: '道具/道具-01.jpg',                  cols: 6, rows: 3, isItemSheet: true, cells: [] },
+      { id: 'item_back',      suffix: '道具/道具牌背-01.jpg',              cols: 6, rows: 3, cells: [{ idx: 0, key: 'itemBack' }] },
+      { id: 'enemy_back',     suffix: '敵人/敵人牌背-01.jpg',              cols: 3, rows: 3, cells: Array.from({ length: 7 }, (_, idx) => ({ idx, key: `enemy_init_back_${idx}` })) },
+      { id: 'enemy_init',     suffix: '敵人/初始敵人-01.jpg',              cols: 3, rows: 3, cells: Array.from({ length: 7 }, (_, idx) => ({ idx, key: `enemy_init_${idx}` })) },
+      { id: 'enemy_unlock',   suffix: '敵人/擊倒監視者解鎖敵人-01.jpg',     cols: 3, rows: 2, cells: [
+        { idx: 0, key: 'enemy_unl_0' }, { idx: 1, key: 'enemy_unl_1' }, { idx: 2, key: 'enemy_unl_2' },
+        { idx: 3, key: 'enemy_unl_back_0' }, { idx: 4, key: 'enemy_unl_back_1' }, { idx: 5, key: 'enemy_unl_back_2' },
+      ]},
+      { id: 'watcher',        suffix: '首領/監視者/監視者-01.jpg',          cols: 3, rows: 3, cells: Array.from({ length: 6 }, (_, idx) => ({ idx, key: `watcher_${idx}` })) },
+      { id: 'watcher_back',   suffix: '首領/監視者/監視者牌背-01.jpg',      cols: 3, rows: 3, cells: [{ idx: 0, key: 'watcherBack' }] },
+      { id: 'bastion',        suffix: '首領/要塞/要塞-01.jpg',              cols: 3, rows: 3, cells: Array.from({ length: 6 }, (_, idx) => ({ idx, key: `bastion_${idx}` })) },
+      { id: 'bastion_back',   suffix: '首領/要塞/要塞牌背-01.jpg',          cols: 3, rows: 3, cells: [{ idx: 0, key: 'bastionBack' }] },
+    ];
+
+    const ASSETS = {
+      status: 'loading',
+      loadedSheets: 0,
+      totalSheets: ZIP_SHEET_SPECS.length,
+      errorMsg: '',
+      urls: {},
+      rawZipBuffer: null,
+      tune: { offsetX: 0, offsetY: 0, gapX: 0, gapY: 0, inset: 0, itemRow: 0 },
+      get(key) { return this.urls[key] || null; },
+      revokeAll() {
+        Object.values(this.urls).forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} });
+        this.urls = {};
+      },
+    };
+
+    function decodeZipName(bytes, gpFlag) {
+      let name = '';
+      if (gpFlag & 0x0800) {
+        name = new TextDecoder('utf-8').decode(bytes);
+      } else {
+        try {
+          name = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+        } catch (e) {
+          try { name = new TextDecoder('big5').decode(bytes); }
+          catch (e2) { name = new TextDecoder('latin1').decode(bytes); }
+        }
+      }
+      return name.replace(/\\/g, '/').replace(/^\.\//, '').normalize('NFC');
+    }
+
+    function parseZipEntries(arrayBuffer) {
+      const view = new DataView(arrayBuffer);
+      const u8 = new Uint8Array(arrayBuffer);
+      const len = arrayBuffer.byteLength;
+      const minEocd = Math.max(0, len - 65557);
+      let eocdOffset = -1;
+      for (let i = len - 22; i >= minEocd; i--) {
+        if (view.getUint32(i, true) === 0x06054b50) { eocdOffset = i; break; }
+      }
+      if (eocdOffset === -1) throw new Error('找不到 ZIP EOCD 標記');
+
+      const totalEntries = view.getUint16(eocdOffset + 10, true);
+      const cdOffset = view.getUint32(eocdOffset + 16, true);
+      const entries = [];
+      let pos = cdOffset;
+
+      for (let i = 0; i < totalEntries; i++) {
+        if (pos + 46 > len || view.getUint32(pos, true) !== 0x02014b50) break;
+        const gpFlag = view.getUint16(pos + 8, true);
+        const method = view.getUint16(pos + 10, true);
+        const compressedSize = view.getUint32(pos + 20, true);
+        const fnLen = view.getUint16(pos + 28, true);
+        const extraLen = view.getUint16(pos + 30, true);
+        const commentLen = view.getUint16(pos + 32, true);
+        const localHeaderOffset = view.getUint32(pos + 42, true);
+        const fnBytes = u8.subarray(pos + 46, pos + 46 + fnLen);
+        const name = decodeZipName(fnBytes, gpFlag);
+        pos += 46 + fnLen + extraLen + commentLen;
+        if (!name || name.endsWith('/') || name.includes('__MACOSX/')) continue;
+        entries.push({ name, method, compressedSize, localHeaderOffset });
+      }
+      return entries;
+    }
+
+    async function extractZipEntryBlob(arrayBuffer, entry) {
+      const view = new DataView(arrayBuffer);
+      const u8 = new Uint8Array(arrayBuffer);
+      const off = entry.localHeaderOffset;
+      if (off + 30 > arrayBuffer.byteLength || view.getUint32(off, true) !== 0x04034b50) {
+        throw new Error(`無效的 Local File Header: ${entry.name}`);
+      }
+      const localFnLen = view.getUint16(off + 26, true);
+      const localExtraLen = view.getUint16(off + 28, true);
+      const dataStart = off + 30 + localFnLen + localExtraLen;
+      const compressed = u8.subarray(dataStart, dataStart + entry.compressedSize);
+      if (entry.method === 0) return new Blob([compressed], { type: 'image/jpeg' });
+      if (entry.method === 8) {
+        if (typeof DecompressionStream === 'undefined') throw new Error('瀏覽器不支援 DecompressionStream');
+        const ds = new DecompressionStream('deflate-raw');
+        const rawBlob = await new Response(new Blob([compressed]).stream().pipeThrough(ds)).blob();
+        return new Blob([rawBlob], { type: 'image/jpeg' });
+      }
+      throw new Error(`不支援的壓縮方式 (${entry.method}): ${entry.name}`);
+    }
+
+    function autoCropAndSliceSheet(img, spec) {
+      const W = img.naturalWidth, H = img.naturalHeight;
+      const src = document.createElement('canvas');
+      src.width = W; src.height = H;
+      const sctx = src.getContext('2d', { willReadFrequently: true });
+      sctx.drawImage(img, 0, 0);
+      const d = sctx.getImageData(0, 0, W, H).data;
+
+      const isNearWhite = (x, y) => {
+        const i = (y * W + x) * 4;
+        return d[i] > 235 && d[i + 1] > 235 && d[i + 2] > 235;
+      };
+      const lum = (x, y) => {
+        const i = (y * W + x) * 4;
+        return 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+      };
+
+      // Hard-coded Step 1: Trim asymmetrical outer white margins (>=96% near-white)
+      let top = 0, bottom = H - 1, left = 0, right = W - 1;
+      const sampleStep = Math.max(1, Math.floor(Math.min(W, H) / 400));
+
+      while (top < bottom) {
+        let w = 0, t = 0;
+        for (let x = 0; x < W; x += sampleStep) { t++; if (isNearWhite(x, top)) w++; }
+        if (w / t >= 0.96) top++; else break;
+      }
+      while (bottom > top) {
+        let w = 0, t = 0;
+        for (let x = 0; x < W; x += sampleStep) { t++; if (isNearWhite(x, bottom)) w++; }
+        if (w / t >= 0.96) bottom--; else break;
+      }
+      while (left < right) {
+        let w = 0, t = 0;
+        for (let y = top; y <= bottom; y += sampleStep) { t++; if (isNearWhite(left, y)) w++; }
+        if (w / t >= 0.96) left++; else break;
+      }
+      while (right > left) {
+        let w = 0, t = 0;
+        for (let y = top; y <= bottom; y += sampleStep) { t++; if (isNearWhite(right, y)) w++; }
+        if (w / t >= 0.96) right--; else break;
+      }
+
+      const innerW = Math.max(1, right - left + 1);
+      const innerH = Math.max(1, bottom - top + 1);
+      const median = (arr) => {
+        const s = [...arr].sort((a, b) => a - b);
+        return s.length ? s[Math.floor(s.length / 2)] : 0;
+      };
+
+      // Hard-coded Step 2: Detect internal thin white dividers
+      const yStart = Math.min(bottom, top + 2), yEnd = Math.max(top, bottom - 2);
+      const vBands = [];
+      for (let k = 1; k < spec.cols; k++) {
+        const expected = Math.round(left + (innerW * k) / spec.cols);
+        const rad = Math.max(4, Math.floor(innerW * 0.055));
+        const ws = Math.max(left + 2, expected - rad), we = Math.min(right - 2, expected + rad);
+        const stats = [];
+        for (let x = ws; x <= we; x++) {
+          let lSum = 0, wCnt = 0, total = 0;
+          for (let y = yStart; y <= yEnd; y += 2) {
+            total++; lSum += lum(x, y); if (isNearWhite(x, y)) wCnt++;
+          }
+          stats.push({ x, colLum: lSum / total, whiteRatio: wCnt / total });
+        }
+        const localMed = median(stats.map(s => s.colLum));
+        const thresh = Math.max(155, localMed + 52);
+        const hit = stats.filter(s => s.colLum >= thresh || s.whiteRatio >= 0.58);
+        if (hit.length > 0) {
+          let peak = hit[0];
+          for (const s of hit) if (s.colLum > peak.colLum) peak = s;
+          const pIdx = stats.findIndex(s => s.x === peak.x);
+          let lo = pIdx, hi = pIdx;
+          while (lo > 0 && (stats[lo - 1].colLum >= thresh || stats[lo - 1].whiteRatio >= 0.58)) lo--;
+          while (hi < stats.length - 1 && (stats[hi + 1].colLum >= thresh || stats[hi + 1].whiteRatio >= 0.58)) hi++;
+          vBands.push({ start: stats[lo].x, end: stats[hi].x });
+        } else {
+          vBands.push({ start: expected, end: expected });
+        }
+      }
+
+      const xStart = Math.min(right, left + 2), xEnd = Math.max(left, right - 2);
+      const hBands = [];
+      for (let k = 1; k < spec.rows; k++) {
+        const expected = Math.round(top + (innerH * k) / spec.rows);
+        const rad = Math.max(4, Math.floor(innerH * 0.055));
+        const ws = Math.max(top + 2, expected - rad), we = Math.min(bottom - 2, expected + rad);
+        const stats = [];
+        for (let y = ws; y <= we; y++) {
+          let lSum = 0, wCnt = 0, total = 0;
+          for (let x = xStart; x <= xEnd; x += 2) {
+            total++; lSum += lum(x, y); if (isNearWhite(x, y)) wCnt++;
+          }
+          stats.push({ y, rowLum: lSum / total, whiteRatio: wCnt / total });
+        }
+        const localMed = median(stats.map(s => s.rowLum));
+        const thresh = Math.max(155, localMed + 52);
+        const hit = stats.filter(s => s.rowLum >= thresh || s.whiteRatio >= 0.58);
+        if (hit.length > 0) {
+          let peak = hit[0];
+          for (const s of hit) if (s.rowLum > peak.rowLum) peak = s;
+          const pIdx = stats.findIndex(s => s.y === peak.y);
+          let lo = pIdx, hi = pIdx;
+          while (lo > 0 && (stats[lo - 1].rowLum >= thresh || stats[lo - 1].whiteRatio >= 0.58)) lo--;
+          while (hi < stats.length - 1 && (stats[hi + 1].rowLum >= thresh || stats[hi + 1].whiteRatio >= 0.58)) hi++;
+          hBands.push({ start: stats[lo].y, end: stats[hi].y });
+        } else {
+          hBands.push({ start: expected, end: expected });
+        }
+      }
+
+      const colBounds = Array.from({ length: spec.cols }, (_, c) => [
+        c === 0 ? left : vBands[c - 1].end + 1,
+        c === spec.cols - 1 ? right : vBands[c].start - 1,
+      ]);
+      const rowBounds = Array.from({ length: spec.rows }, (_, r) => [
+        r === 0 ? top : hBands[r - 1].end + 1,
+        r === spec.rows - 1 ? bottom : hBands[r].start - 1,
+      ]);
+
+      // NO black-border auto-trim!
+      const cells = spec.isItemSheet
+        ? ['support', 'decoy', 'dynamite', 'emp', 'forcefield', 'adrenaline'].map((id, col) => ({
+            idx: ASSETS.tune.itemRow * 6 + col,
+            key: `item_${id}`,
+          }))
+        : spec.cells;
+
+      const { offsetX, offsetY, gapX, gapY, inset } = ASSETS.tune;
+      const promises = cells.map(cell => new Promise(resolve => {
+        const r = Math.floor(cell.idx / spec.cols);
+        const c = cell.idx % spec.cols;
+        const [cx0, cx1] = colBounds[c];
+        const [ry0, ry1] = rowBounds[r];
+        const sx = Math.max(0, Math.min(W - 10, cx0 + offsetX + inset + Math.floor(gapX * c)));
+        const sy = Math.max(0, Math.min(H - 10, ry0 + offsetY + inset + Math.floor(gapY * r)));
+        const sw = Math.max(10, Math.min(W - sx, (cx1 - cx0 + 1) - inset * 2));
+        const sh = Math.max(10, Math.min(H - sy, (ry1 - ry0 + 1) - inset * 2));
+        const out = document.createElement('canvas');
+        out.width = sw; out.height = sh;
+        out.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+        out.toBlob(blob => {
+          if (blob) ASSETS.urls[cell.key] = URL.createObjectURL(blob);
+          resolve();
+        }, 'image/jpeg', 0.9);
+      }));
+      return Promise.all(promises);
+    }
+
+    async function loadFromZipArrayBuffer(arrayBuffer) {
+      ASSETS.rawZipBuffer = arrayBuffer;
+      const txtEl = document.getElementById('zip-load-text');
+      const barEl = document.getElementById('zip-load-bar');
+      const entries = parseZipEntries(arrayBuffer);
+      ASSETS.revokeAll();
+      let found = 0, done = 0;
+
+      for (const spec of ZIP_SHEET_SPECS) {
+        const matched = entries.find(e => e.name.endsWith(spec.suffix));
+        if (matched) {
+          found++;
+          const blob = await extractZipEntryBlob(arrayBuffer, matched);
+          const url = URL.createObjectURL(blob);
+          try {
+            const img = await new Promise((res, rej) => {
+              const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url;
+            });
+            await autoCropAndSliceSheet(img, spec);
+          } finally {
+            URL.revokeObjectURL(url);
+          }
+        }
+        done++;
+        if (txtEl) txtEl.textContent = `貼圖: 載入中… ${done}/${ZIP_SHEET_SPECS.length}`;
+        if (barEl) barEl.style.width = `${Math.round((done / ZIP_SHEET_SPECS.length) * 100)}%`;
+      }
+      ASSETS.loadedSheets = found;
+      ASSETS.status = found > 0 ? 'loaded' : 'missing';
+      ASSETS.errorMsg = found > 0 ? '' : 'img.zip 內未找到符合的圖檔';
+    }
+
+    async function autoLoadImgZip() {
+      const overlay = document.getElementById('zip-loading');
+      try {
+        const resp = await fetch('./img.zip');
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const buf = await resp.arrayBuffer();
+        await loadFromZipArrayBuffer(buf);
+      } catch (err) {
+        ASSETS.status = 'missing';
+        ASSETS.loadedSheets = 0;
+        ASSETS.errorMsg = err.message || '無法直接讀取 ./img.zip';
+      } finally {
+        if (overlay) {
+          overlay.classList.add('hide');
+          setTimeout(() => overlay.remove(), 340);
+        }
+        render();
+      }
+    }
+
+    window.handleManualZip = async (file) => {
+      if (!file) return;
+      try {
+        const buf = await file.arrayBuffer();
+        await loadFromZipArrayBuffer(buf);
+        spawnFX(`貼圖已載入 ${ASSETS.loadedSheets}/${ASSETS.totalSheets}`, '#00e5ff', 50, 22);
+        render();
+      } catch (e) {
+        ASSETS.status = 'missing';
+        ASSETS.errorMsg = 'ZIP 解析失敗';
+        spawnFX('ZIP 讀取失敗', '#ff2a6d', 50, 28);
+        render();
+      }
+    };
+
+    window.applyAssetTune = async () => {
+      if (!ASSETS.rawZipBuffer) return;
+      await loadFromZipArrayBuffer(ASSETS.rawZipBuffer);
+      closeModal();
+      spawnFX('已重新套用貼圖微調', '#00e5ff', 50, 22);
+      render();
+    };
+
+    /* =====================================================================
+     * (3) PROGRESSION_MANAGER
+     * ===================================================================== */
+    const PROGRESSION_MANAGER = {
+      STORAGE_KEY: 'last_blood_progression_v1',
+      _preview: false,
+      _load() {
+        try {
+          const raw = localStorage.getItem(this.STORAGE_KEY);
+          if (!raw) return { flags: {} };
+          const parsed = JSON.parse(raw);
+          return (parsed && typeof parsed === 'object' && parsed.flags) ? parsed : { flags: {} };
+        } catch (e) { return { flags: {} }; }
+      },
+      _save(data) {
+        try { localStorage.setItem(this.STORAGE_KEY, JSON.stringify(data)); } catch (e) {}
+      },
+      isUnlocked(req) {
+        if (!req) return true;
+        if (this._preview) return true;
+        return !!this._load().flags[req];
+      },
+      unlock(flag) {
+        if (!flag) return false;
+        const data = this._load();
+        const isNew = !data.flags[flag];
+        data.flags[flag] = true;
+        this._save(data);
+        return isNew;
+      },
+      resetAll() {
+        this._preview = false;
+        this._save({ flags: {} });
+      },
+      setPreview(bool) { this._preview = !!bool; },
+      getState() { return { flags: { ...this._load().flags }, preview: this._preview }; },
+    };
+
+    /* =====================================================================
+     * (4) ITEM_REGISTRY (Open Shop, 1 coin each, max 3 stock each, returned on use)
+     * ===================================================================== */
+    const ITEM_REGISTRY = {
+      support:    { id: 'support',    name: '支援',     art: 'item_support',    maxStock: 3, desc: '消耗 1 枚金幣，下回合開始時獲得任意一個道具（觸發時自選）。' },
+      decoy:      { id: 'decoy',      name: '誘餌',     art: 'item_decoy',      maxStock: 3, desc: '完整抵擋一次攻擊的傷害。' },
+      dynamite:   { id: 'dynamite',   name: '炸藥',     art: 'item_dynamite',   maxStock: 3, desc: '造成 3 點傷害。' },
+      emp:        { id: 'emp',        name: 'EMP',      art: 'item_emp',        maxStock: 3, desc: '本回合敵人不進行充能。' },
+      forcefield: { id: 'forcefield', name: '力場',     art: 'item_forcefield', maxStock: 3, desc: '獲得 2 點護盾；此護盾未使用的話會保留至戰鬥結束。' },
+      adrenaline: { id: 'adrenaline', name: '腎上腺素', art: 'item_adrenaline', maxStock: 3, desc: '抽 2 張牌。' },
+    };
+    const ITEM_ORDER = ['support', 'decoy', 'dynamite', 'emp', 'forcefield', 'adrenaline'];
+
+    /* =====================================================================
+     * (5) CLASS_REGISTRY (NinjaModule & SamuraiModule — Verified Plain-Text Cards)
+     * ===================================================================== */
+    const NinjaModule = {
+      id: 'ninja',
+      name: '忍者',
+      themeColor: '#ff2a6d',
+      accentColor: '#00e5ff',
+      passiveArtKey: 'ninja_passive',
+      passiveTitle: '忍者',
+      passiveText: '回合結束時，敵人身上每有 1 把手裡劍，造成 1 點傷害，之後移除全部的手裡劍。',
+      flipFrontArtKey: 'ninja_flip_front',
+      flipFrontTitle: '忍法·枯木逢春',
+      flipFrontText: '如果此回合此卡未曾翻面，將此卡翻面以獲得：抽牌 2。',
+      flipBackArtKey: 'ninja_flip_back',
+      flipBackTitle: '忍法·影二重',
+      flipBackText: '如果此回合此卡未曾翻面，將此卡翻面以獲得：+1 行動列。',
+      btnLabel: '選擇忍者出擊',
+
+      cards: {
+        // Basic 6 (ZERO shield across all 27 faces!)
+        flip_throw_a:     { id: 'flip_throw_a',     name: '翻身投擲',   finisher: false, art: 'ninja_b3',   effects: [{ t: 'shuriken', v: 1 }, { t: 'dodge', v: 1 }] },
+        flip_throw_b:     { id: 'flip_throw_b',     name: '翻身投擲',   finisher: false, art: 'ninja_b4',   effects: [{ t: 'shuriken', v: 1 }, { t: 'dodge', v: 1 }] },
+        blast_shuriken:   { id: 'blast_shuriken',   name: '爆炸手裡劍', finisher: true,  art: 'ninja_b5',   effects: [{ t: 'flag', key: 'explosiveShuriken', text: '本回合結束時，敵人身上每有 1 把手裡劍，造成 2 點傷害，之後移除全部的手裡劍。' }] },
+        scatter_sakura_a: { id: 'scatter_sakura_a', name: '散櫻打',     finisher: false, art: 'ninja_b6',   effects: [{ t: 'dmg', v: 1 }, { t: 'draw', v: 1 }] },
+        scatter_sakura_b: { id: 'scatter_sakura_b', name: '散櫻打',     finisher: false, art: 'ninja_b7',   effects: [{ t: 'dmg', v: 1 }, { t: 'draw', v: 1 }] },
+        sakura_bloom:     { id: 'sakura_bloom',     name: '櫻華綻放',   finisher: true,  art: 'ninja_b8',   effects: [{ t: 'dynDmg', f: 'rowCards', text: '傷害 N（N 為本行動列卡片數，含自身）。' }] },
+
+        // Reward I (9 normal)
+        shadow_step:      { id: 'shadow_step',      name: '移形換影',   finisher: false, art: 'ninja_r1_0', effects: [{ t: 'draw', v: 1 }, { t: 'dodge', v: 1 }] },
+        rapid_throw:      { id: 'rapid_throw',      name: '連環投擲',   finisher: false, art: 'ninja_r1_1', effects: [{ t: 'shuriken', v: 1 }, { t: 'shuriken', v: 1 }, { t: 'shuriken', v: 1 }] },
+        backup_plan:      { id: 'backup_plan',      name: '備用計畫',   finisher: false, art: 'ninja_r1_2', effects: [{ t: 'addRow', v: 1 }, { t: 'draw', v: 1 }] },
+        ninjutsu_scroll:  { id: 'ninjutsu_scroll',  name: '忍術卷軸',   finisher: false, art: 'ninja_r1_3', effects: [{ t: 'draw', v: 1 }, { t: 'draw', v: 1 }] },
+        retreat_throw:    { id: 'retreat_throw',    name: '後撤投擲',   finisher: false, art: 'ninja_r1_4', effects: [{ t: 'shuriken', v: 1 }, { t: 'shuriken', v: 1 }, { t: 'dodge', v: 1 }] },
+        ambush:           { id: 'ambush',           name: '不意打',     finisher: false, art: 'ninja_r1_5', effects: [{ t: 'dmg', v: 2 }, { t: 'ambushDraw' }] },
+        falling_sakura:   { id: 'falling_sakura',   name: '落櫻打',     finisher: false, art: 'ninja_r1_6', effects: [{ t: 'dmg', v: 1 }, { t: 'addRow', v: 1 }, { t: 'dodge', v: 1 }] },
+        sakura_flurry:    { id: 'sakura_flurry',    name: '櫻撩亂',     finisher: false, art: 'ninja_r1_7', effects: [{ t: 'shuriken', v: 1 }, { t: 'dmg', v: 1 }, { t: 'dodge', v: 1 }] },
+        wild_sakura:      { id: 'wild_sakura',      name: '亂櫻打',     finisher: false, art: 'ninja_r1_8', effects: [{ t: 'shuriken', v: 1 }, { t: 'shuriken', v: 1 }, { t: 'dmg', v: 2 }] },
+
+        // Reward II (3 normal + 6 finishers)
+        flash_sakura:     { id: 'flash_sakura',     name: '瞬櫻',       finisher: false, art: 'ninja_r2_0', effects: [{ t: 'dmg', v: 1 }, { t: 'dodge', v: 1 }, { t: 'dodge', v: 1 }] },
+        wait_observe:     { id: 'wait_observe',     name: '靜觀其變',   finisher: false, art: 'ninja_r2_1', effects: [{ t: 'scry', v: 3 }, { t: 'draw', v: 1 }, { t: 'dodge', v: 1 }] },
+        sakura_blossom:   { id: 'sakura_blossom',   name: '櫻華',       finisher: false, art: 'ninja_r2_2', effects: [{ t: 'dmg', v: 2 }, { t: 'dodge', v: 1 }] },
+        substitution:     { id: 'substitution',     name: '替身術',     finisher: true,  art: 'ninja_r2_3', effects: [{ t: 'dodge', v: 1 }, { t: 'dodge', v: 1 }, { t: 'dodge', v: 1 }, { t: 'addRow', v: 1 }] },
+        high_speed_combo: { id: 'high_speed_combo', name: '高速連擊',   finisher: true,  art: 'ninja_r2_4', effects: [{ t: 'dynDmg', f: 'rowDodge', text: '傷害 N（N 為本行動列閃避數）。' }] },
+        drop_kick:        { id: 'drop_kick',        name: '墜落踢擊',   finisher: true,  art: 'ninja_r2_5', effects: [{ t: 'dmg', v: 5 }] },
+        fuma_shuriken:    { id: 'fuma_shuriken',    name: '風魔手裡劍', finisher: true,  art: 'ninja_r2_6', effects: [{ t: 'shuriken', v: 1 }, { t: 'flag', key: 'fumaShuriken', text: '本回合結束時，不會移除敵人身上的手裡劍。' }] },
+        stealth:          { id: 'stealth',          name: '隱身術',     finisher: true,  art: 'ninja_r2_7', effects: [{ t: 'dodge', v: 1 }, { t: 'dodge', v: 1 }, { t: 'dodge', v: 1 }, { t: 'dodge', v: 1 }, { t: 'nextDraw', v: 2 }] },
+        phantom_raid:     { id: 'phantom_raid',     name: '幻影奇襲',   finisher: true,  art: 'ninja_r2_8', effects: [{ t: 'dynDmg', f: '3timesRows', text: '傷害 3N（N 為本回合行動列數）。' }] },
+      },
+      starterDeckIds: ['flip_throw_a', 'flip_throw_b', 'blast_shuriken', 'scatter_sakura_a', 'scatter_sakura_b', 'sakura_bloom'],
+      rewardDeckIds: [
+        'shadow_step', 'rapid_throw', 'backup_plan', 'ninjutsu_scroll', 'retreat_throw', 'ambush',
+        'falling_sakura', 'sakura_flurry', 'wild_sakura', 'flash_sakura', 'wait_observe', 'sakura_blossom',
+        'substitution', 'high_speed_combo', 'drop_kick', 'fuma_shuriken', 'stealth', 'phantom_raid',
+      ],
+
+      initState() {
+        return { flipSide: 'spring', flippedThisTurn: false, explosiveShuriken: false, fumaShuriken: false };
+      },
+      onResetTurn(ctx) {
+        const c = ctx.player.cls;
+        c.flippedThisTurn = false;
+        c.explosiveShuriken = false;
+        c.fumaShuriken = false;
+      },
+      onTurnStartAfterDraw(ctx, isEnemyFirstTurn) {
+        if (!isEnemyFirstTurn) return;
+        ctx.setDock({
+          title: '忍者 — 選擇本場起始雙面能力（已顯示敵人與手牌）',
+          sub: `目前手牌 ${ctx.player.hand.length} 張｜行動列 ${ctx.player.actionRows.length} 列｜牌庫 ${ctx.player.deck.length} 張｜棄牌堆 ${ctx.player.discard.length} 張`,
+          choices: [
+            {
+              cls: 'spring',
+              title: '忍法·枯木逢春（正面）',
+              badge: '翻面：抽牌 2',
+              desc: this.flipFrontText,
+              onPick: () => {
+                ctx.player.cls.flipSide = 'spring';
+                SFX.flip();
+                ctx.log('起始雙面能力朝上：【忍法·枯木逢春】。', 'gold');
+                ctx.setDock(null); ctx.render();
+              },
+            },
+            {
+              cls: 'shadow',
+              title: '忍法·影二重（反面）',
+              badge: '翻面：+1 行動列',
+              desc: this.flipBackText,
+              onPick: () => {
+                ctx.player.cls.flipSide = 'shadow';
+                SFX.flip();
+                ctx.log('起始雙面能力朝上：【忍法·影二重】。', 'gold');
+                ctx.setDock(null); ctx.render();
+              },
+            },
+          ],
+        });
+      },
+      onFlipAbility(ctx) {
+        const c = ctx.player.cls;
+        if (c.flippedThisTurn) return;
+        c.flippedThisTurn = true;
+        SFX.flip();
+        if (c.flipSide === 'spring') {
+          c.flipSide = 'shadow';
+          ctx.log('翻轉【忍法·枯木逢春】→ 獲得：抽牌 2。', 'good');
+          ctx.drawCards(2, '忍法·枯木逢春');
+        } else {
+          c.flipSide = 'spring';
+          ctx.addActionRow();
+          ctx.log('翻轉【忍法·影二重】→ 獲得：+1 行動列。', 'good');
+        }
+      },
+      getFlipPanelInfo(ctx) {
+        const c = ctx.player.cls;
+        const isSpring = c.flipSide === 'spring';
+        return {
+          curTitle: isSpring ? this.flipFrontTitle : this.flipBackTitle,
+          curText: isSpring ? this.flipFrontText : this.flipBackText,
+          oppTitle: isSpring ? this.flipBackTitle : this.flipFrontTitle,
+          oppText: isSpring ? this.flipBackText : this.flipFrontText,
+          canManualFlip: !c.flippedThisTurn,
+          btnText: c.flippedThisTurn ? '本回合已翻面' : '翻轉忍法',
+          statusNote: c.flippedThisTurn ? '本回合已翻面' : '可翻面',
+        };
+      },
+      resolveDynamicDamage(ctx, f, row) {
+        if (f === 'rowCards') return row.cards.length;
+        if (f === 'rowDodge') return row.dodge;
+        if (f === '3timesRows') return 3 * ctx.player.actionRows.length;
+        return 0;
+      },
+      async onTurnEnd(ctx) {
+        const e = ctx.enemy, c = ctx.player.cls;
+        if (e.shuriken > 0) {
+          const cnt = e.shuriken;
+          const per = c.explosiveShuriken ? 2 : 1;
+          const total = cnt * per;
+          ctx.log(`【步驟 b・先手裡劍】${cnt} 把 × ${per} = 嘗試造成 ${total} 點傷害！`, 'dmg');
+          ctx.dealDamage(total, { isHitIcon: false, source: 'shuriken' });
+          if (c.fumaShuriken) {
+            ctx.log('【風魔手裡劍】本回合結束時不會移除敵人身上的手裡劍。', 'good');
+          } else {
+            e.shuriken = 0;
+          }
+          ctx.render();
+          await sleep(340);
+        } else {
+          ctx.log('【步驟 b・先手裡劍】敵人身上無手裡劍（略過）。', 'normal');
+        }
+      },
+      getStatusBadges(ctx) {
+        const c = ctx.player.cls;
+        return [
+          c.explosiveShuriken ? `<span class="pill pill-dmg">爆炸手裡劍</span>` : '',
+          c.fumaShuriken ? `<span class="pill pill-cyan">風魔手裡劍</span>` : '',
+        ].join('');
+      },
+      describeCardDynamic(ctx, card) {
+        const row = ctx.player.actionRows[ctx.player.selectedRowIdx];
+        if (card.id === 'ambush') return ctx.player.turnCardsPlayed === 0 ? '首張生效：額外抽牌 1' : '非本回合首張';
+        if (card.id === 'sakura_bloom') return `預覽：傷害 ${(row ? row.cards.length : 0) + 1}`;
+        if (card.id === 'high_speed_combo') return `預覽：傷害 ${row ? row.dodge : 0}（本列閃避）`;
+        if (card.id === 'phantom_raid') return `預覽：傷害 ${3 * ctx.player.actionRows.length}`;
+        return '';
+      },
+      isCardHighlighted(ctx, card) {
+        return card.id === 'ambush' && ctx.player.turnCardsPlayed === 0;
+      },
+    };
+
+    const SamuraiModule = {
+      id: 'samurai',
+      name: '鎧甲武士',
+      themeColor: '#e11d48',
+      accentColor: '#f5b942',
+      passiveArtKey: 'samurai_passive',
+      passiveTitle: '鎧甲武士',
+      passiveText: '回合開始抽完牌後，決定先將「侵略如火」或「不動如山」其中一面朝上放置。',
+      flipFrontArtKey: 'samurai_flip_front',
+      flipFrontTitle: '侵略如火',
+      flipFrontText: '你的每個傷害圖示造成的傷害增加 1 點。',
+      flipBackArtKey: 'samurai_flip_back',
+      flipBackTitle: '不動如山',
+      flipBackText: '你每張具有護盾圖示的牌額外獲得 1 點護盾。',
+      btnLabel: '選擇鎧甲武士出擊',
+
+      cards: {
+        // Basic 6
+        steady_stance_a: { id: 'steady_stance_a', name: '常住戰陣', finisher: false, art: 'samurai_b3',   effects: [{ t: 'dmg', v: 1 }, { t: 'shield', v: 1 }] },
+        steady_stance_b: { id: 'steady_stance_b', name: '常住戰陣', finisher: false, art: 'samurai_b4',   effects: [{ t: 'dmg', v: 1 }, { t: 'shield', v: 1 }] },
+        last_stand:      { id: 'last_stand',      name: '背水一劍', finisher: true,  art: 'samurai_b5',   effects: [{ t: 'dynDmg', f: 'allShield', text: '傷害 N（N 為目前自身護盾數），之後移除自身全部的護盾。' }] },
+        switch_stance:   { id: 'switch_stance',   name: '變換架式', finisher: false, art: 'samurai_b6',   effects: [{ t: 'flipStance' }, { t: 'draw', v: 2 }] },
+        dual_wield:      { id: 'dual_wield',      name: '二天一流', finisher: false, art: 'samurai_b7',   effects: [{ t: 'draw', v: 1 }, { t: 'addRow', v: 1 }] },
+        vajra:           { id: 'vajra',           name: '金剛',     finisher: true,  art: 'samurai_b8',   effects: [{ t: 'shield', v: 2 }, { t: 'flag', key: 'keepShield', text: '本回合結束時，未使用的護盾會保留到下回合。' }] },
+
+        // Reward I (9 normal)
+        combo_strike:    { id: 'combo_strike',    name: '連擊',     finisher: false, art: 'samurai_r1_0', effects: [{ t: 'dmg', v: 1 }, { t: 'dmg', v: 1 }, { t: 'addRow', v: 1 }] },
+        art_of_war:      { id: 'art_of_war',      name: '兵法',     finisher: false, art: 'samurai_r1_1', effects: [{ t: 'draw', v: 1 }, { t: 'draw', v: 1 }, { t: 'draw', v: 1 }] },
+        strategize:      { id: 'strategize',      name: '謀定後動', finisher: false, art: 'samurai_r1_2', effects: [{ t: 'scry', v: 3 }, { t: 'draw', v: 1 }, { t: 'shield', v: 1 }] },
+        hard_sword:      { id: 'hard_sword',      name: '剛劍',     finisher: false, art: 'samurai_r1_3', effects: [{ t: 'dmg', v: 1 }, { t: 'shield', v: 2 }] },
+        heavy_slash:     { id: 'heavy_slash',     name: '重斬',     finisher: false, art: 'samurai_r1_4', effects: [{ t: 'dmg', v: 2 }, { t: 'shield', v: 1 }] },
+        feint:           { id: 'feint',           name: '佯攻',     finisher: false, art: 'samurai_r1_5', effects: [{ t: 'dmg', v: 0 }, { t: 'draw', v: 1 }, { t: 'shield', v: 1 }] },
+        offense_shift:   { id: 'offense_shift',   name: '攻勢轉換', finisher: false, art: 'samurai_r1_6', optionalFlip: true, effects: [{ t: 'dmg', v: 1 }, { t: 'dmg', v: 1 }] },
+        defense_shift:   { id: 'defense_shift',   name: '守勢轉換', finisher: false, art: 'samurai_r1_7', optionalFlip: true, effects: [{ t: 'shield', v: 2 }] },
+        deploy:          { id: 'deploy',          name: '部署',     finisher: false, art: 'samurai_r1_8', effects: [{ t: 'deploy', v: 3 }, { t: 'shield', v: 2 }] },
+
+        // Reward II (3 normal + 6 finishers)
+        foresight:       { id: 'foresight',       name: '遠見',     finisher: false, art: 'samurai_r2_0', effects: [{ t: 'dmg', v: 1 }, { t: 'shield', v: 1 }, { t: 'nextDraw', v: 1 }] },
+        zen_sword:       { id: 'zen_sword',       name: '禪劍',     finisher: false, art: 'samurai_r2_1', effects: [{ t: 'scry', v: 3 }, { t: 'dmg', v: 2 }] },
+        ever_changing:   { id: 'ever_changing',   name: '變幻無常', finisher: false, art: 'samurai_r2_2', optionalFlip: true, effects: [{ t: 'dmg', v: 1 }, { t: 'shield', v: 1 }] },
+        iron_cutter:     { id: 'iron_cutter',     name: '斬鐵',     finisher: true,  art: 'samurai_r2_3', effects: [{ t: 'dynDmg', f: '7minusRow', text: '傷害 7-N（N 為本行動列出牌數，計入自身；最低 0）。' }] },
+        ming_wang:       { id: 'ming_wang',       name: '明王',     finisher: true,  art: 'samurai_r2_4', effects: [{ t: 'dmg', v: 1 }, { t: 'dmg', v: 1 }, { t: 'dmg', v: 1 }, { t: 'dmg', v: 1 }] },
+        death_rebirth:   { id: 'death_rebirth',   name: '死地後生', finisher: true,  art: 'samurai_r2_5', effects: [{ t: 'flag', key: 'deadlyRevenge', text: '傷害 N（N 為此次敵人階段時承受的傷害）。敵人階段結束時若已無敵人則自己不會死亡。' }] },
+        super_armor:     { id: 'super_armor',     name: '霸體',     finisher: true,  art: 'samurai_r2_6', effects: [{ t: 'shield', v: 4 }, { t: 'flag', key: 'unyielding', text: '本回合第一次死亡時，維持 1 點生命存活。' }] },
+        flash_cut:       { id: 'flash_cut',       name: '一閃',     finisher: true,  art: 'samurai_r2_7', effects: [{ t: 'dmg', v: 5 }] },
+        blood_bath:      { id: 'blood_bath',      name: '浴血',     finisher: true,  art: 'samurai_r2_8', effects: [{ t: 'bloodShield', text: '護盾 N（N 為本行動列給予敵人的真實傷害數，不含藍盾吸收；0 傷在不動如山下仍給 1 盾）。' }] },
+      },
+      starterDeckIds: ['steady_stance_a', 'steady_stance_b', 'last_stand', 'switch_stance', 'dual_wield', 'vajra'],
+      rewardDeckIds: [
+        'combo_strike', 'art_of_war', 'strategize', 'hard_sword', 'heavy_slash', 'feint',
+        'offense_shift', 'defense_shift', 'deploy', 'foresight', 'zen_sword', 'ever_changing',
+        'iron_cutter', 'ming_wang', 'death_rebirth', 'super_armor', 'flash_cut', 'blood_bath',
+      ],
+
+      initState() {
+        return {
+          stance: 'fire', keepShield: false, unyielding: false, unyieldingUsed: false,
+          deadlyRevenge: false, revengeDamageTaken: 0, lethalHitTaken: false,
+        };
+      },
+      onResetTurn(ctx) {
+        const c = ctx.player.cls;
+        c.unyielding = false;
+        c.unyieldingUsed = false;
+        c.deadlyRevenge = false;
+        c.revengeDamageTaken = 0;
+        c.lethalHitTaken = false;
+        if (!c.keepShield) ctx.player.shield = 0;
+        c.keepShield = false;
+      },
+      onTurnStartAfterDraw(ctx) {
+        const dmgCards = ctx.player.hand.filter(card => card.effects.some(e => e.t === 'dmg' || e.t === 'dynDmg')).length;
+        const shdCards = ctx.player.hand.filter(card => card.effects.some(e => e.t === 'shield' || e.t === 'bloodShield')).length;
+        ctx.setDock({
+          title: '鎧甲武士 — 選擇本回合起始架式（已顯示敵人與手牌）',
+          sub: `手牌含傷害圖示：${dmgCards} 張｜含護盾圖示：${shdCards} 張`,
+          choices: [
+            {
+              cls: 'fire',
+              title: '侵略如火',
+              badge: `傷卡 ${dmgCards} 張`,
+              desc: this.flipFrontText,
+              onPick: () => {
+                ctx.player.cls.stance = 'fire'; SFX.flip();
+                ctx.log('本回合起始架式：【侵略如火】。', 'gold');
+                ctx.setDock(null); ctx.render();
+              },
+            },
+            {
+              cls: 'mountain',
+              title: '不動如山',
+              badge: `盾卡 ${shdCards} 張`,
+              desc: this.flipBackText,
+              onPick: () => {
+                ctx.player.cls.stance = 'mountain'; SFX.flip();
+                ctx.log('本回合起始架式：【不動如山】。', 'gold');
+                ctx.setDock(null); ctx.render();
+              },
+            },
+          ],
+        });
+      },
+      onBeforePlayCard(ctx, card, hIdx, row, proceed) {
+        if (!card.optionalFlip) { proceed(null); return; }
+        const cur = ctx.player.cls.stance;
+        const opp = cur === 'fire' ? 'mountain' : 'fire';
+        const calc = (side) => {
+          const f = side === 'fire', m = side === 'mountain';
+          let dmg = 0, shd = 0;
+          if (card.id === 'offense_shift') dmg = (1 + (f ? 1 : 0)) * 2;
+          else if (card.id === 'defense_shift') shd = 2 + (m ? 1 : 0);
+          else { dmg = 1 + (f ? 1 : 0); shd = 1 + (m ? 1 : 0); }
+          return `${dmg ? `傷害 ${dmg}` : ''}${dmg && shd ? ' ／ ' : ''}${shd ? `護盾 ${shd}` : ''}`;
+        };
+        ctx.setDock({
+          title: `${card.name} — 選擇翻面時機`,
+          sub: `目前架式：${cur === 'fire' ? '侵略如火' : '不動如山'}`,
+          choices: [
+            {
+              cls: opp,
+              title: '執行圖示效果前翻面',
+              badge: `生效架式：${opp === 'fire' ? '侵略如火' : '不動如山'}`,
+              desc: `將結算：${calc(opp)}`,
+              onPick: () => { ctx.setDock(null); proceed('before'); },
+            },
+            {
+              cls: cur,
+              title: '執行圖示效果後翻面',
+              badge: `生效架式：${cur === 'fire' ? '侵略如火' : '不動如山'}`,
+              desc: `將結算：${calc(cur)}`,
+              onPick: () => { ctx.setDock(null); proceed('after'); },
+            },
+          ],
+        });
+      },
+      getFlipPanelInfo(ctx) {
+        const isFire = ctx.player.cls.stance === 'fire';
+        return {
+          curTitle: isFire ? this.flipFrontTitle : this.flipBackTitle,
+          curText: isFire ? this.flipFrontText : this.flipBackText,
+          oppTitle: isFire ? this.flipBackTitle : this.flipFrontTitle,
+          oppText: isFire ? this.flipBackText : this.flipFrontText,
+          canManualFlip: false,
+          btnText: '由回合開始／卡牌翻面',
+          statusNote: '每回合開始選擇',
+        };
+      },
+      modifyDamage(ctx, base, isHitIcon, isItem) {
+        if (isHitIcon && !isItem && ctx.player.cls.stance === 'fire') return base + 1;
+        return base;
+      },
+      modifyShield(ctx, base, isItem, cardAlreadyBoosted) {
+        if (!isItem && !cardAlreadyBoosted && ctx.player.cls.stance === 'mountain') return base + 1;
+        return base;
+      },
+      onCardFlipEffect(ctx) {
+        const c = ctx.player.cls;
+        c.stance = c.stance === 'fire' ? 'mountain' : 'fire';
+        SFX.flip();
+        ctx.log(`架式翻面為【${c.stance === 'fire' ? '侵略如火' : '不動如山'}】。`, 'good');
+      },
+      resolveDynamicDamage(ctx, f, row) {
+        if (f === '7minusRow') return Math.max(0, 7 - row.cards.length);
+        if (f === 'allShield') {
+          const total = ctx.player.shield + ctx.player.persistentShield;
+          ctx.player.shield = 0; ctx.player.persistentShield = 0;
+          return total;
+        }
+        return 0;
+      },
+      onTurnEnd(ctx) {
+        if (ctx.player.cls.keepShield && ctx.player.shield > 0) {
+          ctx.log(`【金剛】保留 ${ctx.player.shield} 點未使用的一般護盾至下回合。`, 'good');
+        }
+      },
+      onPlayerTakeUnblockedDamage(ctx, amt) {
+        ctx.player.cls.revengeDamageTaken += amt;
+      },
+      onCheckDeathPrevent(ctx) {
+        const c = ctx.player.cls;
+        if (c.unyielding && !c.unyieldingUsed) {
+          c.unyieldingUsed = true;
+          spawnFX('霸體存活', '#f5b942', 50, 56);
+          ctx.log('【霸體】發動！維持 1 點生命存活。', 'gold');
+          return 'survived';
+        }
+        if (c.deadlyRevenge) {
+          c.lethalHitTaken = true;
+          spawnFX('待死地後生反擊', '#ff2a6d', 50, 56);
+          ctx.log('承受致命傷害，等待【死地後生】於敵人階段結束反擊結算。', 'enemy');
+          return 'deferred';
+        }
+        return 'fatal';
+      },
+      async onEnemyPhaseEnd(ctx) {
+        const c = ctx.player.cls;
+        if (c.deadlyRevenge && c.revengeDamageTaken > 0) {
+          ctx.log(`【步驟 f・死地後生】反擊造成 ${c.revengeDamageTaken} 點傷害！`, 'dmg');
+          ctx.dealDamage(c.revengeDamageTaken, { isHitIcon: true, source: 'revenge' });
+          ctx.render();
+          await sleep(400);
+        }
+        if (ctx.enemy.hp <= 0) {
+          if (c.lethalHitTaken) ctx.log('【死地後生】反殺敵人，免除死亡。', 'gold');
+          return 'killed';
+        }
+        if (c.lethalHitTaken) return 'defeat';
+        return 'continue';
+      },
+      getStatusBadges(ctx) {
+        const c = ctx.player.cls;
+        return [
+          c.keepShield ? `<span class="pill pill-gold">金剛</span>` : '',
+          c.unyielding ? `<span class="pill pill-gold">霸體</span>` : '',
+          c.deadlyRevenge ? `<span class="pill pill-dmg">死地後生</span>` : '',
+        ].join('');
+      },
+      describeCardDynamic(ctx, card) {
+        const row = ctx.player.actionRows[ctx.player.selectedRowIdx];
+        const fire = ctx.player.cls.stance === 'fire';
+        const mtn = ctx.player.cls.stance === 'mountain';
+        if (card.id === 'last_stand') return `預覽：傷害 ${ctx.player.shield + ctx.player.persistentShield + (fire ? 1 : 0)}`;
+        if (card.id === 'iron_cutter') {
+          const n = (row ? row.cards.length : 0) + 1;
+          return `預覽：傷害 ${Math.max(0, 7 - n) + (fire ? 1 : 0)} (N=${n})`;
+        }
+        if (card.id === 'blood_bath') {
+          const n = row ? row.trueDmg : 0;
+          return `預覽：護盾 ${n + (mtn ? 1 : 0)} (真實傷害 N=${n})`;
+        }
+        return '';
+      },
+      getCardIconBonus(ctx, e) {
+        return e.t === 'dmg' && ctx.player.cls.stance === 'fire' ? 1 : 0;
+      },
+    };
+
+    const CLASS_REGISTRY = { ninja: NinjaModule, samurai: SamuraiModule };
+
+    /* =====================================================================
+     * (6) ENEMY_REGISTRY (10 enemies: 7 initial + 3 unlocked)
+     * ===================================================================== */
+    const ENEMY_REGISTRY = [
+      // Initial 7
+      { id: 'init_0', key: 'enemy_init_0', backKey: 'enemy_init_back_0', tier: 0, tierLabel: '0',   charge: 1, maxHp: 5,  attacks: [[2,1],[1,1]],       ko: 1, ok: 2, prefix: 'Regular',    unlockBy: null, traits: {} },
+      { id: 'init_1', key: 'enemy_init_1', backKey: 'enemy_init_back_1', tier: 1, tierLabel: 'I',   charge: 1, maxHp: 10, attacks: [[3,1],[2,1],[1,1]], ko: 2, ok: 2, prefix: 'Trooper',    unlockBy: null, traits: {} },
+      { id: 'init_2', key: 'enemy_init_2', backKey: 'enemy_init_back_2', tier: 1, tierLabel: 'I',   charge: 2, maxHp: 15, attacks: [[2,5]],             ko: 2, ok: 2, prefix: 'Berserker',  unlockBy: null, traits: {} },
+      { id: 'init_3', key: 'enemy_init_3', backKey: 'enemy_init_back_3', tier: 2, tierLabel: 'II',  charge: 2, maxHp: 20, attacks: [[5,2],[2,2]],       ko: 3, ok: 2, prefix: 'Gunner',     unlockBy: null, traits: {} },
+      { id: 'init_4', key: 'enemy_init_4', backKey: 'enemy_init_back_4', tier: 2, tierLabel: 'II',  charge: 3, maxHp: 25, attacks: [[3,6]],             ko: 3, ok: 2, prefix: 'Crusher',    unlockBy: null, traits: {} },
+      { id: 'init_5', key: 'enemy_init_5', backKey: 'enemy_init_back_5', tier: 3, tierLabel: 'III', charge: 2, maxHp: 20, attacks: [[6,2],[6,2],[6,2]], ko: 4, ok: 1, prefix: 'Swarm',      unlockBy: null, traits: {} },
+      { id: 'init_6', key: 'enemy_init_6', backKey: 'enemy_init_back_6', tier: 3, tierLabel: 'III', charge: 3, maxHp: 25, attacks: [[8,8]],             ko: 4, ok: 2, prefix: 'Juggernaut', unlockBy: null, traits: {} },
+      // Unlocked 3 (watcher_defeated)
+      { id: 'unl_0',  key: 'enemy_unl_0',  backKey: 'enemy_unl_back_0',  tier: 1, tierLabel: 'I',   charge: 1, maxHp: 10, attacks: [[3,2]],             ko: 2, ok: 2, prefix: 'Vanguard',   unlockBy: 'watcher_defeated', traits: { resetBlueShield: 2 } },
+      { id: 'unl_1',  key: 'enemy_unl_1',  backKey: 'enemy_unl_back_1',  tier: 2, tierLabel: 'II',  charge: 3, maxHp: 20, attacks: [[5,5]],             ko: 3, ok: 2, prefix: 'Ronin',      unlockBy: 'watcher_defeated', traits: { resetBlueShield: 2 } },
+      { id: 'unl_2',  key: 'enemy_unl_2',  backKey: 'enemy_unl_back_2',  tier: 3, tierLabel: 'III', charge: 2, maxHp: 20, attacks: [[6,6]],             ko: 4, ok: 2, prefix: 'Bastion',    unlockBy: 'watcher_defeated', traits: { resetBlueShield: 2 } },
+    ];
+
+    /* =====================================================================
+     * (7) BOSS_REGISTRY (watcher & bastion)
+     * ===================================================================== */
+    const BOSS_REGISTRY = {
+      watcher: {
+        id: 'watcher',
+        name: '監視者',
+        unlockBy: null,
+        maxHp: 45,
+        halfHpThreshold: 22,
+        passiveKey: 'watcher_0',
+        backKey: 'watcherBack',
+        passiveText: '玩家回合開始時，先隨機棄一張牌，再抽一張牌。',
+        traits: {},
+        actionCards: [
+          { id: 'w1', key: 'watcher_1', name: '行動卡 1', charge: 1, attacks: [[4,2],[2,1],[1,1]], heal: 0, onDrawExtraAction: false },
+          { id: 'w2', key: 'watcher_2', name: '行動卡 2', charge: 1, attacks: [[5,2],[3,3]],       heal: 0, onDrawExtraAction: false },
+          { id: 'w3', key: 'watcher_3', name: '行動卡 3', charge: 2, attacks: [[6,2],[4,2],[2,2]], heal: 0, onDrawExtraAction: false },
+          { id: 'w4', key: 'watcher_4', name: '行動卡 4', charge: 2, attacks: [[5,3],[2,3]],       heal: 0, onDrawExtraAction: false },
+          { id: 'w5', key: 'watcher_5', name: '行動卡 5', charge: 3, attacks: [[10,12]],           heal: 0, onDrawExtraAction: true, desc: '抽到此行動卡時，額外再抽一張行動卡（開戰翻起始卡亦觸發）。' },
+        ],
+      },
+      bastion: {
+        id: 'bastion',
+        name: '要塞',
+        unlockBy: 'watcher_defeated',
+        maxHp: 40,
+        halfHpThreshold: 20,
+        passiveKey: 'bastion_0',
+        backKey: 'bastionBack',
+        passiveText: '每回合開始重置為 2 藍盾。若上一敵人回合未發動任何行動卡效果（含充能 +1 後未滿、或被 EMP 略過充能），下回合開始重置為 4 藍盾（不疊加）。',
+        traits: { resetBlueShield: 2, bonusShieldIfNoAction: 2 },
+        actionCards: [
+          { id: 'b1', key: 'bastion_1', name: '行動卡 1', charge: 1, attacks: [[3,1],[2,1],[1,1]], heal: 0, onDrawExtraAction: false },
+          { id: 'b2', key: 'bastion_2', name: '行動卡 2', charge: 2, attacks: [[8,1]],             heal: 0, onDrawExtraAction: false },
+          { id: 'b3', key: 'bastion_3', name: '行動卡 3', charge: 2, attacks: [[6,3],[4,3],[2,3]], heal: 0, onDrawExtraAction: false },
+          { id: 'b4', key: 'bastion_4', name: '行動卡 4', charge: 2, attacks: [[6,2],[3,3]],       heal: 0, onDrawExtraAction: false },
+          { id: 'b5', key: 'bastion_5', name: '行動卡 5', charge: 2, attacks: [],                  heal: 2, onDrawExtraAction: true, desc: '抽到此行動卡時，額外再抽一張行動卡（立即補抽）；集滿 2 充能啟動時回復 2 點生命（上限 40），並視為本回合已攻擊。' },
+        ],
+      },
+    };
+
+    /* =====================================================================
+     * (8) GAME_ENGINE (State Machine, Verified Timing, Blue Shield, Supply)
+     * ===================================================================== */
+    const state = {
+      screen: 'landing',
+      classId: null,
+      stage: 0,
+      turn: 1,
+      coins: 0,
+      busy: false,
+      muted: false,
+      shatterAnim: false,
+      dock: null,
+      logs: [],
+      defeatReason: '',
+      itemStock: {},
+      player: null,
+      enemy: null,
+      supply: null,
+      newlyUnlockedBanner: false,
+      rulesTab: 0,
+      stats: { totalTurns: 0, totalTrueDmg: 0, totalShieldAbsorbed: 0, coinsEarned: 0, halfHpBreaks: 0, overkills: 0 },
+    };
+
+    const activeClass = () => CLASS_REGISTRY[state.classId] || null;
+    const makeCard = (cls, id) => ({ uid: nextUid('c'), ...cls.cards[id], fresh: false, retained: false });
+
+    function makeCtx() {
+      return {
+        state, player: state.player, enemy: state.enemy,
+        busy: state.busy || !!state.dock,
+        log: addLog, render, drawCards, addActionRow,
+        dealDamage: dealDamageToEnemy,
+        setDock: (dockObj) => {
+          state.dock = dockObj;
+          render();
+          if (dockObj) {
+            setTimeout(() => {
+              const el = document.getElementById('enemy-card-el');
+              if (el) el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }, 60);
+          }
+        },
+      };
+    }
+
+    function addLog(msg, tone = 'normal') {
+      state.logs.unshift({ msg, tone, turn: state.turn });
+      if (state.logs.length > 160) state.logs.pop();
+    }
+
+    function resetItemStock() {
+      state.itemStock = {};
+      ITEM_ORDER.forEach(id => { state.itemStock[id] = ITEM_REGISTRY[id].maxStock; });
+    }
+
+    function startNewGame(classId) {
+      const cls = CLASS_REGISTRY[classId];
+      if (!cls) return;
+      SFX.ensure(); SFX.coin();
+      state.classId = classId;
+      state.stage = 0; state.turn = 1; state.coins = 0; state.dock = null;
+      state.logs = []; state.newlyUnlockedBanner = false;
+      state.stats = { totalTurns: 0, totalTrueDmg: 0, totalShieldAbsorbed: 0, coinsEarned: 0, halfHpBreaks: 0, overkills: 0 };
+      resetItemStock();
+      state.player = {
+        deck: shuffle(cls.starterDeckIds.map(id => makeCard(cls, id))),
+        discard: [], hand: [],
+        rewardDeck: shuffle(cls.rewardDeckIds.map(id => makeCard(cls, id))),
+        rewardDiscard: [],
+        actionRows: [], selectedRowIdx: 0,
+        shield: 0, persistentShield: 0, dodge: 0, decoyCount: 0,
+        items: [], turnCardsPlayed: 0,
+        directTrueDmgThisBattle: 0, shurikenTrueDmgThisBattle: 0, revengeTrueDmgThisBattle: 0,
+        pendingDrawNextTurn: 0, pendingSupplyItem: 0, empActive: false,
+        cls: cls.initState ? cls.initState() : {},
+      };
+      addLog(`開始單人作戰：【${cls.name}】｜結算時序：先手裡劍 → 後充能`, 'gold');
+      enterStage(0);
+    }
+
+    function enterStage(stage) {
+      state.stage = stage; state.turn = 1; state.screen = 'combat';
+      state.busy = false; state.shatterAnim = false; state.dock = null;
+      const p = state.player;
+
+      if (stage < 4) {
+        const pool = ENEMY_REGISTRY.filter(e => e.tier === stage && PROGRESSION_MANAGER.isUnlocked(e.unlockBy));
+        const def = pool[Math.floor(Math.random() * pool.length)];
+        const serial = String(Math.floor(Math.random() * 999) + 1).padStart(3, '0');
+        state.enemy = {
+          ...def, isBoss: false,
+          codeName: `Lv.${def.tierLabel} ${def.prefix}${serial}`,
+          hp: def.maxHp, blueShield: 0, halfHpThreshold: Math.floor(def.maxHp / 2),
+          curCharge: 0, shuriken: 0, trueDamageDealt: 0, halfHpTriggered: false,
+          bonusShieldNextTurn: false,
+        };
+        addLog(`遭遇敵人：${state.enemy.codeName}（HP ${def.maxHp}／半血線 ≤ ${state.enemy.halfHpThreshold}）`, 'enemy');
+      } else {
+        const unlockedBosses = Object.values(BOSS_REGISTRY).filter(b => PROGRESSION_MANAGER.isUnlocked(b.unlockBy));
+        const def = unlockedBosses[Math.floor(Math.random() * unlockedBosses.length)];
+        state.enemy = {
+          isBoss: true, bossId: def.id, tier: 5,
+          key: def.passiveKey, backKey: def.backKey,
+          codeName: def.name, maxHp: def.maxHp, hp: def.maxHp,
+          halfHpThreshold: def.halfHpThreshold,
+          passiveText: def.passiveText, traits: def.traits || {},
+          blueShield: 0, shuriken: 0, trueDamageDealt: 0, halfHpTriggered: false,
+          bonusShieldNextTurn: false,
+          bossDeck: shuffle(def.actionCards.map(a => ({ ...a, uid: nextUid('ba'), curCharge: 0 }))),
+          bossDiscard: [], activeActions: [],
+        };
+        addLog(`機械領主降臨：【${def.name}】（HP ${def.maxHp}／半血線 ≤ ${def.halfHpThreshold}）！`, 'enemy');
+        drawBossAction(false);
+      }
+
+      p.deck = shuffle([...p.deck, ...p.discard, ...p.hand].map(c => ({ ...c, fresh: false, retained: false })));
+      p.discard = []; p.hand = []; p.actionRows = [];
+      p.shield = 0; p.persistentShield = 0; p.dodge = 0; p.decoyCount = 0;
+      p.directTrueDmgThisBattle = 0; p.shurikenTrueDmgThisBattle = 0; p.revengeTrueDmgThisBattle = 0;
+      p.pendingDrawNextTurn = 0; p.pendingSupplyItem = 0;
+      startPlayerTurn(true);
+    }
+
+    function drawBossAction(playSfx = true) {
+      const e = state.enemy;
+      if (!e || !e.isBoss) return;
+      if (e.bossDeck.length === 0) {
+        if (e.bossDiscard.length === 0) return;
+        e.bossDeck = shuffle(e.bossDiscard.map(a => ({ ...a, curCharge: 0 })));
+        e.bossDiscard = [];
+        addLog(`${e.codeName} 將棄置的行動卡洗回行動牌庫。`, 'enemy');
+      }
+      const act = e.bossDeck.pop();
+      act.curCharge = 0;
+      e.activeActions.push(act);
+      if (playSfx) SFX.bossDraw();
+      addLog(`${e.codeName} 翻開【${act.name}】（沙漏 ${act.charge}）`, 'enemy');
+      if (act.onDrawExtraAction && (e.bossDeck.length > 0 || e.bossDiscard.length > 0)) {
+        addLog(`觸發【${act.name}】效果：立刻額外再抽 1 張行動卡。`, 'enemy');
+        drawBossAction(false);
+      }
+    }
+
+    function drawCards(count, label = '抽牌') {
+      const p = state.player, got = [];
+      for (let i = 0; i < count; i++) {
+        if (p.deck.length === 0) {
+          if (p.discard.length === 0) {
+            addLog(`【${label}】牌庫與棄牌堆皆空，無法繼續抽牌。`, 'enemy');
+            break;
+          }
+          p.deck = shuffle(p.discard.map(c => ({ ...c, fresh: false, retained: false })));
+          p.discard = [];
+          SFX.shuffle();
+          spawnFX('自動洗回棄牌堆', '#00e5ff', 32, 72);
+          addLog(`【${label}】牌庫已空，自動將棄牌堆（${p.deck.length} 張）洗回牌庫。`, 'good');
+        }
+        const card = p.deck.pop();
+        card.fresh = true; card.retained = false;
+        p.hand.push(card);
+        got.push(cardDisplayName(card));
+      }
+      if (got.length > 0) {
+        SFX.draw();
+        addLog(`【${label}】抽 ${got.length} 張：${got.join('、')}`, 'good');
+        spawnFX(`+${got.length} 抽牌`, '#f5b942', 50, 74);
+      }
+      return got;
+    }
+
+    function prepareTopCards(n) {
+      const p = state.player;
+      if (p.deck.length < n && p.discard.length > 0) {
+        const preservedTop = [...p.deck];
+        const shuffledDiscard = shuffle(p.discard.map(c => ({ ...c, fresh: false, retained: false })));
+        p.discard = [];
+        p.deck = [...shuffledDiscard, ...preservedTop];
+        SFX.shuffle();
+        addLog(`【檢視牌庫】不足 ${n} 張，已保留原牌庫頂並將棄牌堆洗入下方補足。`, 'good');
+      }
+      const take = Math.min(n, p.deck.length);
+      return p.deck.splice(p.deck.length - take, take).reverse();
+    }
+
+    function addActionRow() {
+      const p = state.player;
+      p.actionRows.push({ id: nextUid('r'), closed: false, cards: [], dodge: 0, trueDmg: 0 });
+      if (p.actionRows[p.selectedRowIdx]?.closed) p.selectedRowIdx = p.actionRows.length - 1;
+      addLog(`開啟新行動列（目前共 ${p.actionRows.length} 列）。`, 'good');
+    }
+
+    function startPlayerTurn(isEnemyFirstTurn = false) {
+      const p = state.player, e = state.enemy, cls = activeClass();
+      if (!isEnemyFirstTurn) state.turn += 1;
+      state.stats.totalTurns += 1;
+      p.turnCardsPlayed = 0; p.dodge = 0; p.empActive = false;
+      p.hand.forEach(c => { c.retained = true; c.fresh = false; });
+      p.actionRows = [{ id: nextUid('r'), closed: false, cards: [], dodge: 0, trueDmg: 0 }];
+      p.selectedRowIdx = 0;
+      if (cls.onResetTurn) cls.onResetTurn(makeCtx());
+
+      if (e.traits && e.traits.resetBlueShield) {
+        const bonus = (e.traits.bonusShieldIfNoAction && e.bonusShieldNextTurn) ? e.traits.bonusShieldIfNoAction : 0;
+        e.blueShield = e.traits.resetBlueShield + bonus;
+        e.bonusShieldNextTurn = false;
+        addLog(`${e.codeName} 藍盾重置為 ${e.blueShield}${bonus ? `（基礎 ${e.traits.resetBlueShield} ＋ 未攻擊額外 ${bonus}）` : ''}。`, 'enemy');
+      }
+
+      drawCards(3, '回合開始');
+      if (p.pendingDrawNextTurn > 0) {
+        const b = p.pendingDrawNextTurn; p.pendingDrawNextTurn = 0;
+        drawCards(b, '下回合開始抽牌');
+      }
+
+      // Watcher passive BEFORE starting flip dock
+      if (e.isBoss && e.bossId === 'watcher' && p.hand.length > 0) {
+        const rIdx = Math.floor(Math.random() * p.hand.length);
+        const [disc] = p.hand.splice(rIdx, 1);
+        disc.fresh = false; disc.retained = false;
+        p.discard.push(disc);
+        addLog(`【監視者常駐】先隨機棄掉「${cardDisplayName(disc)}」，再抽 1 張牌。`, 'enemy');
+        drawCards(1, '監視者常駐');
+      }
+
+      if (p.pendingSupplyItem > 0) {
+        openSupportItemModal(isEnemyFirstTurn);
+        render();
+        return;
+      }
+
+      if (cls.onTurnStartAfterDraw) cls.onTurnStartAfterDraw(makeCtx(), isEnemyFirstTurn);
+      render();
+    }
+
+    function dealDamageToEnemy(baseDmg, { row = null, isHitIcon = true, isItem = false, source = 'direct' } = {}) {
+      const e = state.enemy, p = state.player, cls = activeClass();
+      if (!e || baseDmg < 0) return 0;
+      const incoming = cls.modifyDamage ? cls.modifyDamage(makeCtx(), baseDmg, isHitIcon, isItem) : baseDmg;
+      if (incoming <= 0) return 0;
+
+      // Enemy blue shield absorbs FIRST (NOT counted as true damage / O.K. / 浴血!)
+      const absorbed = Math.min(e.blueShield, incoming);
+      e.blueShield -= absorbed;
+      state.stats.totalShieldAbsorbed += absorbed;
+      const trueDmg = incoming - absorbed;
+
+      if (absorbed > 0) {
+        SFX.shield();
+        spawnFX(`藍盾吸收 ${absorbed}`, '#38bdf8', 50, 19);
+        addLog(`${e.codeName} 藍盾吸收 ${absorbed} 點傷害（不計入真實傷害與 O.K.）。`, 'normal');
+      }
+
+      if (trueDmg > 0) {
+        const prevHp = e.hp;
+        e.hp -= trueDmg;
+        e.trueDamageDealt += trueDmg;
+        state.stats.totalTrueDmg += trueDmg;
+        if (row) row.trueDmg += trueDmg;
+        if (source === 'shuriken') p.shurikenTrueDmgThisBattle += trueDmg;
+        else if (source === 'revenge') p.revengeTrueDmgThisBattle += trueDmg;
+        else p.directTrueDmgThisBattle += trueDmg;
+
+        SFX.slash();
+        spawnFX(`-${trueDmg}`, '#f5b942', 50 + (Math.random() * 14 - 7), 25);
+        const el = document.getElementById('enemy-card-el');
+        if (el) { el.classList.remove('hit-shake'); void el.offsetWidth; el.classList.add('hit-shake'); }
+
+        const halfVal = e.halfHpThreshold;
+        if (!e.halfHpTriggered && prevHp > halfVal && e.hp <= halfVal) {
+          e.halfHpTriggered = true;
+          state.stats.halfHpBreaks += 1;
+          SFX.shatter(); state.shatterAnim = true;
+          if (e.isBoss) {
+            let removed = 0;
+            e.activeActions.forEach(a => { if (a.curCharge > 0) { a.curCharge -= 1; removed++; } });
+            spawnFX('半血破充能：全場各 -1', '#fde047', 50, 15);
+            addLog(`半血破充能！${e.codeName} 場上全部現役行動卡各拔除 1 充能（影響 ${removed} 張）。`, 'gold');
+          } else if (e.curCharge > 0) {
+            const had = e.curCharge;
+            e.curCharge = Math.max(0, e.curCharge - 1);
+            spawnFX('半血破充能 -1', '#fde047', 50, 15);
+            addLog(`半血破充能！${e.codeName} 拔除 1 充能（${had} → ${e.curCharge}/${e.charge}）。`, 'gold');
+          } else {
+            spawnFX('半血破充能（空放）', '#fde047', 50, 15);
+            addLog(`半血破充能！${e.codeName} 充能已為 0（空放，不預扣新充能）。`, 'gold');
+          }
+          setTimeout(() => { state.shatterAnim = false; render(); }, 600);
+        }
+
+        if (e.hp <= 0 && prevHp > 0) {
+          addLog(`【瀕死追擊】${e.codeName} 血量已歸零，可繼續追擊累積 O.K.（真實傷門檻 ${e.maxHp + 5}），按「結束回合」才結算。`, 'gold');
+        }
+      }
+      return trueDmg;
+    }
+
+    function gainShield(base, { isItem = false, cardAlreadyBoosted = false } = {}) {
+      const p = state.player, cls = activeClass();
+      const amt = cls.modifyShield ? cls.modifyShield(makeCtx(), base, isItem, cardAlreadyBoosted) : base;
+      p.shield += amt; SFX.shield(); spawnFX(`+${amt} 護盾`, '#38bdf8', 30, 62);
+      return amt;
+    }
+
+    window.engineFlipAbility = () => {
+      if (state.busy || state.dock || state.screen !== 'combat') return;
+      const cls = activeClass();
+      if (cls.onFlipAbility) cls.onFlipAbility(makeCtx());
+      render();
+    };
+
+    window.useItem = (uid) => {
+      if (state.busy || state.dock || state.screen !== 'combat') return;
+      const p = state.player;
+      const idx = p.items.findIndex(x => x.uid === uid);
+      if (idx === -1) return;
+      const it = p.items[idx];
+      if (it.id === 'support' && state.coins < 1) { spawnFX('金幣不足', '#ff2a6d', 50, 48); return; }
+
+      if (it.id === 'support') {
+        state.coins -= 1; p.pendingSupplyItem += 1;
+        addLog('使用道具【支援】：消耗 1 金幣，下回合開始時可自選任意 1 個道具。', 'gold');
+      } else if (it.id === 'decoy') {
+        p.decoyCount += 1;
+        addLog('使用道具【誘餌】：下次命中大於閃避的攻擊將完整抵擋。', 'good');
+      } else if (it.id === 'dynamite') {
+        addLog('使用道具【炸藥】：造成 3 點傷害（不吃武士架式加成）。', 'dmg');
+        dealDamageToEnemy(3, { isHitIcon: false, isItem: true, source: 'direct' });
+      } else if (it.id === 'emp') {
+        p.empActive = true;
+        addLog('使用道具【EMP】：本回合敵人不進行充能。', 'good');
+      } else if (it.id === 'forcefield') {
+        p.persistentShield += 2; SFX.shield(); spawnFX('+2 力場護盾', '#38bdf8', 46, 58);
+        addLog('使用道具【力場】：獲得 2 點護盾（保留至戰鬥結束，不吃架式加成）。', 'good');
+      } else if (it.id === 'adrenaline') {
+        addLog('使用道具【腎上腺素】：抽 2 張牌。', 'good');
+        drawCards(2, '腎上腺素');
+      }
+      p.items.splice(idx, 1);
+      state.itemStock[it.id] = Math.min(ITEM_REGISTRY[it.id].maxStock, (state.itemStock[it.id] || 0) + 1);
+      render();
+    };
+
+    window.playCard = (cardUid) => {
+      if (state.busy || state.dock || state.screen !== 'combat') return;
+      const p = state.player, cls = activeClass();
+      if (!p.actionRows[p.selectedRowIdx] || p.actionRows[p.selectedRowIdx].closed) {
+        const firstOpen = p.actionRows.findIndex(r => !r.closed);
+        if (firstOpen === -1) { spawnFX('所有行動列皆已結束', '#ff2a6d', 50, 50); return; }
+        p.selectedRowIdx = firstOpen;
+      }
+      const row = p.actionRows[p.selectedRowIdx];
+      const hIdx = p.hand.findIndex(c => c.uid === cardUid);
+      if (hIdx === -1) return;
+      const card = p.hand[hIdx];
+
+      if (cls.onBeforePlayCard) {
+        cls.onBeforePlayCard(makeCtx(), card, hIdx, row, (flipOrder) => executeCard(card, hIdx, row, flipOrder));
+      } else {
+        executeCard(card, hIdx, row, null);
+      }
+    };
+
+    function executeCard(card, hIdx, row, flipOrder) {
+      const p = state.player, cls = activeClass();
+      state.busy = true;
+      p.hand.splice(hIdx, 1);
+      card.fresh = false; card.retained = false;
+      row.cards.push(card);
+      const isFirst = p.turnCardsPlayed === 0;
+      p.turnCardsPlayed += 1;
+      SFX.card();
+
+      if (flipOrder === 'before' && cls.onCardFlipEffect) cls.onCardFlipEffect(makeCtx());
+      addLog(`打出【${cardDisplayName(card)}】`, card.finisher ? 'gold' : 'normal');
+      if (card.finisher) {
+        row.closed = true;
+        const nextOpen = p.actionRows.findIndex(r => !r.closed);
+        if (nextOpen !== -1) p.selectedRowIdx = nextOpen;
+      }
+
+      let shieldBonusApplied = false;
+      const doShield = (val) => {
+        const before = p.shield;
+        gainShield(val, { cardAlreadyBoosted: shieldBonusApplied });
+        if (p.shield - before > val) shieldBonusApplied = true;
+      };
+
+      let idx = 0;
+      const runRemaining = () => {
+        for (; idx < card.effects.length; idx++) {
+          const e = card.effects[idx];
+          if (e.t === 'dmg') dealDamageToEnemy(e.v, { row, isHitIcon: true });
+          else if (e.t === 'shield') doShield(e.v);
+          else if (e.t === 'dodge') { p.dodge += e.v; row.dodge += e.v; SFX.dodge(); spawnFX(`+${e.v} 閃避`, '#34d399', 30, 56); }
+          else if (e.t === 'shuriken') { state.enemy.shuriken += e.v; SFX.shuriken(); spawnFX(`+${e.v} 手裡劍`, '#00e5ff', 60, 26); }
+          else if (e.t === 'draw') drawCards(e.v, card.name);
+          else if (e.t === 'addRow') addActionRow();
+          else if (e.t === 'flipStance' && cls.onCardFlipEffect) cls.onCardFlipEffect(makeCtx());
+          else if (e.t === 'ambushDraw' && isFirst) {
+            addLog(`觸發【${card.name}】首張效果：抽牌 1。`, 'good');
+            drawCards(1, card.name);
+          }
+          else if (e.t === 'nextDraw') p.pendingDrawNextTurn += e.v;
+          else if (e.t === 'flag') p.cls[e.key] = true;
+          else if (e.t === 'dynDmg') {
+            const val = cls.resolveDynamicDamage ? cls.resolveDynamicDamage(makeCtx(), e.f, row) : 0;
+            dealDamageToEnemy(val, { row, isHitIcon: true });
+          }
+          else if (e.t === 'bloodShield') doShield(row.trueDmg);
+          else if (e.t === 'scry') { idx++; render(); openScryModal(e.v, () => { runRemaining(); finishCard(); }); return; }
+          else if (e.t === 'deploy') { idx++; render(); openDeployModal(e.v, () => { runRemaining(); finishCard(); }); return; }
+        }
+        finishCard();
+      };
+
+      const finishCard = () => {
+        if (flipOrder === 'after' && cls.onCardFlipEffect) cls.onCardFlipEffect(makeCtx());
+        state.busy = false; render();
+      };
+      runRemaining();
+    }
+
+    /** Exact Verified Timing: 「先手裡劍 → 後充能」 */
+    window.endTurn = async () => {
+      if (state.busy || state.dock || state.screen !== 'combat') return;
+      state.busy = true;
+      const p = state.player, e = state.enemy, cls = activeClass();
+
+      // (a) Discard actionRows, retain hand & shields for enemy phase
+      p.actionRows.forEach(r => r.cards.forEach(c => { c.fresh = false; c.retained = false; p.discard.push(c); }));
+      p.actionRows = [];
+      addLog(`【步驟 a】結束回合：行動列已棄置，保留手牌 ${p.hand.length} 張。`, 'gold');
+
+      // (b) Turn-end effects FIRST (Shuriken -> Half-HP break -> Remove shuriken unless Fuma)
+      if (cls.onTurnEnd) await cls.onTurnEnd(makeCtx());
+
+      // (c) K.O. / O.K. check
+      if (e.hp <= 0) {
+        addLog(`【步驟 c】敵人生命值歸零，直接進入擊敗結算（不進入敵人回合）。`, 'gold');
+        state.busy = false; openKillModal(); return;
+      }
+      render(); await sleep(260);
+
+      // (d) Enemy Turn (后充能)
+      let bossActedThisTurn = false;
+      if (p.empActive) {
+        addLog('【步驟 d・後充能】EMP 生效，略過充能 +1 與行動。', 'good');
+        spawnFX('EMP 凍結', '#00e5ff', 50, 26);
+        render(); await sleep(360);
+      } else if (e.isBoss) {
+        e.activeActions.forEach(a => a.curCharge += 1);
+        SFX.charge();
+        addLog(`【步驟 d・後充能】${e.codeName} 場上 ${e.activeActions.length} 張行動卡各 +1 充能。`, 'enemy');
+        render(); await sleep(360);
+        const ready = e.activeActions.filter(a => a.curCharge >= a.charge);
+        for (const act of ready) {
+          bossActedThisTurn = true;
+          if (act.heal > 0) {
+            const before = e.hp;
+            e.hp = Math.min(e.maxHp, e.hp + act.heal);
+            addLog(`${e.codeName} 發動【${act.name}】：回復 ${e.hp - before} 點生命（${before} → ${e.hp}/${e.maxHp}），視為本回合已攻擊過。`, 'enemy');
+            spawnFX(`+${e.hp - before} 回復`, '#34d399', 50, 20);
+          }
+          if (act.attacks && act.attacks.length > 0) {
+            addLog(`${e.codeName} 發動【${act.name}】。`, 'enemy');
+            for (const atk of act.attacks) {
+              await resolveAttack(atk);
+              if (state.screen === 'defeat') return;
+            }
+          }
+          e.activeActions = e.activeActions.filter(a => a.uid !== act.uid);
+          e.bossDiscard.push(act);
+          render(); await sleep(260);
+        }
+        if (e.activeActions.length === 0) { drawBossAction(true); render(); await sleep(320); }
+      } else {
+        e.curCharge += 1; SFX.charge();
+        addLog(`【步驟 d・後充能】${e.codeName} +1 充能（${e.curCharge}/${e.charge}）。`, 'enemy');
+        render(); await sleep(360);
+        if (e.curCharge >= e.charge) {
+          bossActedThisTurn = true;
+          e.curCharge = 0;
+          addLog(`${e.codeName} 充能已滿，發動攻擊。`, 'enemy');
+          for (const atk of e.attacks) {
+            await resolveAttack(atk);
+            if (state.screen === 'defeat') return;
+          }
+        }
+      }
+
+      // (e) Bastion check
+      if (e.traits && e.traits.bonusShieldIfNoAction) {
+        e.bonusShieldNextTurn = !bossActedThisTurn;
+        if (!bossActedThisTurn) addLog(`【步驟 e】${e.codeName} 本回合未發動任何行動卡效果，下回合開始重置為 4 藍盾。`, 'enemy');
+      }
+
+      // (f) Samurai 死地後生
+      if (cls.onEnemyPhaseEnd) {
+        const res = await cls.onEnemyPhaseEnd(makeCtx());
+        if (res === 'killed') { state.busy = false; openKillModal(); return; }
+        if (res === 'defeat') { triggerDefeat('敵人階段承受致命傷害，防線貫穿。'); return; }
+      }
+
+      // (g) Next Player Turn
+      state.busy = false;
+      startPlayerTurn(false);
+    };
+
+    async function resolveAttack(atk) {
+      const [hit, dmgVal] = atk;
+      const p = state.player, cls = activeClass();
+      await sleep(220);
+      if (hit <= p.dodge) {
+        SFX.dodge(); spawnFX('閃避成功', '#34d399', 50, 56);
+        addLog(`攻擊 [命中${hit}/傷${dmgVal}] → 閃避(${p.dodge}) 完全躲開。`, 'good');
+        render(); await sleep(260); return;
+      }
+      if (p.decoyCount > 0) {
+        p.decoyCount -= 1; SFX.shield(); spawnFX('誘餌抵擋', '#f5b942', 50, 56);
+        addLog(`【誘餌】完整抵擋攻擊 [命中${hit}/傷${dmgVal}]。`, 'good');
+        render(); await sleep(260); return;
+      }
+      let rem = dmgVal;
+      const fromNormal = Math.min(p.shield, rem); p.shield -= fromNormal; rem -= fromNormal;
+      const fromPersist = Math.min(p.persistentShield, rem); p.persistentShield -= fromPersist; rem -= fromPersist;
+      if (rem <= 0) {
+        SFX.shield(); spawnFX(`護盾格擋 ${dmgVal}`, '#38bdf8', 50, 56);
+        addLog(`攻擊 [命中${hit}/傷${dmgVal}] 被護盾完全抵擋。`, 'normal');
+      } else {
+        if (cls.onPlayerTakeUnblockedDamage) cls.onPlayerTakeUnblockedDamage(makeCtx(), rem);
+        SFX.enemyHit();
+        const verdict = cls.onCheckDeathPrevent ? cls.onCheckDeathPrevent(makeCtx()) : 'fatal';
+        if (verdict === 'fatal') {
+          spawnFX('一擊必死', '#ff2a6d', 50, 56);
+          triggerDefeat(`被 [命中${hit}/傷${dmgVal}] 貫穿防線而陣亡。`);
+        }
+      }
+      render(); await sleep(260);
+    }
+
+    function triggerDefeat(reason) {
+      SFX.defeat(); state.screen = 'defeat'; state.busy = false; state.dock = null; state.defeatReason = reason;
+      addLog(`遊戲失敗：${reason}`, 'enemy'); render();
+    }
+
+    /* =====================================================================
+     * (9) UI_RENDERER (Landing, Combat, Bottom Dock, Supply, Rules, Modals)
+     * ===================================================================== */
+    function closeModal() { document.getElementById('modal-root').innerHTML = ''; }
+    function showModal(html, locked = false) {
+      document.getElementById('modal-root').innerHTML = `<div class="modal-backdrop" ${locked ? '' : 'onclick="if(event.target===this)closeModal()"'}><div class="modal-box">${html}</div></div>`;
+    }
+
+    function openKillModal() {
+      const e = state.enemy, p = state.player;
+      const threshold = e.maxHp + 5;
+      const isOk = !e.isBoss && e.trueDamageDealt >= threshold;
+      if (isOk) state.stats.overkills += 1;
+      if (e.isBoss && e.bossId === 'watcher') {
+        state.newlyUnlockedBanner = PROGRESSION_MANAGER.unlock('watcher_defeated');
+      }
+      SFX.victory();
+      window._confirmKill = () => {
+        closeModal();
+        if (e.isBoss) { state.screen = 'victory'; render(); return; }
+        const gain = e.ko + (isOk ? e.ok : 0);
+        state.coins += gain; state.stats.coinsEarned += gain;
+        addLog(`擊敗 ${e.codeName}，獲得 K.O. ${e.ko}${isOk ? ` ＋ O.K. ${e.ok}` : ''} 金幣。`, 'gold');
+        const nextCap = state.stage + 1 === 4 ? 5 : state.stage + 1;
+        const revealed = [];
+        for (let i = 0; i < 2; i++) if (p.rewardDeck.length > 0) revealed.push(p.rewardDeck.pop());
+        state.supply = {
+          enemyCode: e.codeName, ko: e.ko, ok: isOk ? e.ok : 0, itemCap: nextCap,
+          revealed, rewardCoinsSpent: 0, selectedIds: [], marketNotice: '',
+        };
+        state.screen = 'supply'; render();
+      };
+      showModal(`
+        <h3 class="modal-title" style="text-align:center;">${e.isBoss ? '擊敗機械領主・勝利結算' : '擊敗敵人・結算明細'}</h3>
+        <div class="stat-grid">
+          <div class="stat-tile">直接攻擊真實傷害<b>${p.directTrueDmgThisBattle}</b></div>
+          <div class="stat-tile">手裡劍真實傷害<b>${p.shurikenTrueDmgThisBattle}</b></div>
+          <div class="stat-tile">死地後生真實傷害<b>${p.revengeTrueDmgThisBattle}</b></div>
+          <div class="stat-tile">累計真實傷害 / O.K. 門檻<b style="color:${isOk ? '#fde047' : '#e2e8f0'};">${e.trueDamageDealt} / ${threshold}</b></div>
+        </div>
+        ${e.isBoss
+          ? `<div class="callout callout-gold" style="text-align:center;">你成功擊敗機械領主「${e.codeName}」！${state.newlyUnlockedBanner ? '<br/>已永久解鎖新敵人與新的機械領主！' : ''}</div>`
+          : `<div class="callout callout-gold" style="text-align:center;">K.O. 獎勵：<b>+${e.ko} 金幣</b>｜${isOk ? `達成 O.K.：<b>+${e.ok} 金幣</b>` : `未達 O.K. 門檻（需 ≥ ${threshold}）`}</div>`}
+        <div style="text-align:center;"><button onclick="window._confirmKill()" class="btn btn-gold" style="padding:10px 26px;font-size:14.5px;">${e.isBoss ? '前往勝利畫面' : '進入補給階段'}</button></div>
+      `, true);
+    }
+
+    function openSupportItemModal(isEnemyFirstTurn) {
+      showModal(`
+        <h3 class="modal-title">支援已送達 — 請自選 1 個道具</h3>
+        <div class="modal-grid">
+          ${ITEM_ORDER.map(id => {
+            const d = ITEM_REGISTRY[id], art = ASSETS.get(d.art);
+            return `<button onclick="pickSupportItem('${d.id}', ${isEnemyFirstTurn ? 'true' : 'false'})" class="choice-card">
+              ${art ? `<div style="width:100%;aspect-ratio:63/88;background:#07090e;border-radius:7px;overflow:hidden;margin-bottom:4px;"><img src="${art}" style="width:100%;height:100%;object-fit:contain;"/></div>` : ''}
+              <b style="color:var(--gold);font-size:13.5px;">${d.name}</b>
+              <div style="font-size:11px;color:#cbd5e1;">${d.desc}</div>
+            </button>`;
+          }).join('')}
+        </div>
+      `, true);
+    }
+    window.pickSupportItem = (id, isEnemyFirstTurn) => {
+      const p = state.player, cls = activeClass();
+      p.pendingSupplyItem -= 1;
+      p.items.push({ uid: nextUid('it'), ...ITEM_REGISTRY[id] });
+      SFX.coin(); addLog(`【支援】獲得道具：${ITEM_REGISTRY[id].name}。`, 'gold');
+      closeModal();
+      if (p.pendingSupplyItem > 0) openSupportItemModal(isEnemyFirstTurn);
+      else if (cls.onTurnStartAfterDraw) cls.onTurnStartAfterDraw(makeCtx(), isEnemyFirstTurn);
+      render();
+    };
+
+    function openScryModal(n, onDone) {
+      const cards = prepareTopCards(n);
+      if (cards.length === 0) {
+        addLog('【檢視牌庫】牌庫與棄牌堆皆空，略過檢視。', 'enemy');
+        onDone(); return;
+      }
+      window._scry = { items: cards.map(c => ({ card: c, discard: false })), onDone };
+      renderScry();
+    }
+    function renderScry() {
+      const { items } = window._scry;
+      showModal(`
+        <h3 class="modal-title">檢視牌庫頂（最多 3 張）</h3>
+        <div class="callout">點擊「棄掉／保留」切換。保留牌可調整順序，<b>第 1 張為牌庫頂（下一張抽到）</b>。終結技皆以紅框與標籤明確標示。</div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+          ${items.map((it, i) => `
+            <div class="list-row ${it.card.finisher ? 'finisher' : ''}" style="opacity:${it.discard ? 0.58 : 1};">
+              <div style="cursor:pointer;flex:1;" onclick="scryToggle(${i})">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <b style="color:${it.discard ? '#fda4af' : '#f8fafc'};">${it.discard ? '[將棄置]' : `[第 ${i + 1} 張]`} ${cardDisplayName(it.card)}</b>
+                  ${it.card.finisher ? '<span class="state-tag tag-fin">終結技</span>' : ''}
+                </div>
+                <div style="font-size:11px;color:#cbd5e1;">${formatCardDesc(it.card)}</div>
+              </div>
+              <div style="display:flex;gap:4px;">
+                <button onclick="scryMove(${i}, -1)" ${i === 0 ? 'disabled' : ''} class="btn btn-xs">上移</button>
+                <button onclick="scryMove(${i}, 1)" ${i === items.length - 1 ? 'disabled' : ''} class="btn btn-xs">下移</button>
+                <button onclick="scryToggle(${i})" class="btn btn-xs">${it.discard ? '保留' : '棄掉'}</button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        <div style="text-align:right;"><button onclick="scryConfirm()" class="btn btn-cyan">確認放回</button></div>
+      `, true);
+    }
+    window.scryToggle = (i) => { window._scry.items[i].discard = !window._scry.items[i].discard; renderScry(); };
+    window.scryMove = (i, d) => { const a = window._scry.items, j = i + d; if (j >= 0 && j < a.length) { [a[i], a[j]] = [a[j], a[i]]; renderScry(); } };
+    window.scryConfirm = () => {
+      const p = state.player, { items, onDone } = window._scry, keep = [];
+      items.forEach(it => it.discard ? p.discard.push(it.card) : keep.push(it.card));
+      [...keep].reverse().forEach(c => p.deck.push(c));
+      addLog(`【檢視牌庫】保留 ${keep.length} 張放回牌庫頂，棄置 ${items.length - keep.length} 張。`, 'good');
+      closeModal(); onDone();
+    };
+
+    function openDeployModal(n, onDone) {
+      const p = state.player;
+      const pool = [...p.deck.map(c => ({ card: c, src: '牌庫' })), ...p.discard.map(c => ({ card: c, src: '棄牌堆' }))];
+      if (pool.length === 0) { onDone(); return; }
+      window._deploy = { pool, selected: [], max: Math.min(n, pool.length), onDone };
+      renderDeploy();
+    }
+    function renderDeploy() {
+      const { pool, selected, max } = window._deploy;
+      showModal(`
+        <h3 class="modal-title">部署：挑出最多 ${max} 張放回牌庫頂</h3>
+        <div class="callout">已選 <b>${selected.length}/${max}</b> 張（選取順序 <b>#1 為牌庫頂</b>，其餘牌重洗）。終結技皆以紅框與標籤明確標示。</div>
+        <div class="modal-grid" style="max-height:300px;overflow-y:auto;">
+          ${pool.map(x => {
+            const idx = selected.indexOf(x.card.uid);
+            return `<button onclick="deployToggle('${x.card.uid}')" class="choice-card ${x.card.finisher ? 'finisher' : ''} ${idx !== -1 ? 'on' : ''}">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;">
+                <span style="color:${idx !== -1 ? '#fde047' : '#94a3b8'};">${idx !== -1 ? `順位 #${idx + 1}` : x.src}</span>
+                ${x.card.finisher ? '<span class="state-tag tag-fin">終結技</span>' : ''}
+              </div>
+              <b style="font-size:12.5px;color:${x.card.finisher ? '#fda4af' : '#f8fafc'};">${cardDisplayName(x.card)}</b>
+              <div style="font-size:10.5px;color:#cbd5e1;">${formatCardDesc(x.card)}</div>
+            </button>`;
+          }).join('')}
+        </div>
+        <div style="text-align:right;"><button onclick="deployConfirm()" class="btn btn-cyan">確認部署</button></div>
+      `, true);
+    }
+    window.deployToggle = (uid) => {
+      const s = window._deploy.selected, i = s.indexOf(uid);
+      if (i !== -1) s.splice(i, 1); else if (s.length < window._deploy.max) s.push(uid);
+      renderDeploy();
+    };
+    window.deployConfirm = () => {
+      const p = state.player, { pool, selected, onDone } = window._deploy, top = [], rest = [];
+      selected.forEach(uid => { const f = pool.find(x => x.card.uid === uid); if (f) top.push(f.card); });
+      pool.forEach(x => { if (!selected.includes(x.card.uid)) rest.push(x.card); });
+      p.discard = []; p.deck = shuffle(rest);
+      [...top].reverse().forEach(c => p.deck.push(c));
+      addLog(`【部署】挑出 ${top.length} 張放回牌庫頂，其餘 ${rest.length} 張已重洗。`, 'good');
+      closeModal(); onDone();
+    };
+
+    window.openPileModal = (type) => {
+      const p = state.player, isDeck = type === 'deck';
+      const list = isDeck ? [...p.deck].sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant')) : p.discard;
+      const finCnt = list.filter(c => c.finisher).length;
+      const norCnt = list.length - finCnt;
+      showModal(`
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <h3 class="modal-title" style="margin:0;">${isDeck ? `牌庫（${list.length} 張・依卡名排序防劇透）` : `棄牌堆（${list.length} 張）`}</h3>
+          <button onclick="closeModal()" style="font-size:14px;color:#94a3b8;font-weight:900;">關閉</button>
+        </div>
+        <div class="callout" style="display:flex;gap:14px;flex-wrap:wrap;">
+          <span>終結技 <b style="color:var(--magenta);">${finCnt}</b> 張</span>
+          <span>一般牌 <b style="color:var(--cyan);">${norCnt}</b> 張</span>
+        </div>
+        <div class="modal-grid">
+          ${list.length ? list.map(c => `
+            <div class="choice-card ${c.finisher ? 'finisher' : ''}">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+                <b style="font-size:12.5px;color:${c.finisher ? '#fda4af' : '#f8fafc'};">${cardDisplayName(c)}</b>
+                ${c.finisher ? '<span class="state-tag tag-fin">終結技</span>' : ''}
+              </div>
+              <div style="font-size:10.5px;color:#cbd5e1;">${formatCardDesc(c)}</div>
+            </div>
+          `).join('') : '<div style="color:#64748b;font-size:12.5px;">目前為空</div>'}
+        </div>
+      `);
+    };
+
+    window.zoomCard = (name, artKey, desc, ev) => {
+      if (ev) ev.stopPropagation();
+      const art = ASSETS.get(artKey);
+      showModal(`
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <h3 class="modal-title" style="margin:0;">${esc(name)}</h3>
+          <button onclick="closeModal()" style="font-size:14px;color:#94a3b8;font-weight:800;">關閉</button>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center;">
+          ${art ? `<img src="${art}" style="max-width:260px;width:100%;aspect-ratio:63/88;object-fit:contain;background:#07090e;border-radius:12px;border:2px solid var(--cyan);" />` : ''}
+          <div style="flex:1 1 220px;font-size:13.5px;color:#e2e8f0;line-height:1.65;">${esc(desc)}</div>
+        </div>
+      `);
+    };
+
+    window.openTuneModal = () => {
+      const t = ASSETS.tune;
+      showModal(`
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <h3 class="modal-title" style="margin:0;">微調貼圖</h3>
+          <button onclick="closeModal()" style="font-size:14px;color:#94a3b8;font-weight:800;">關閉</button>
+        </div>
+        <div class="callout">
+          系統已固定內建「外圍白邊自動裁切＋細白分隔線偵測」。此處僅保留邊距／間距／內縮滑桿與道具取樣列切換。
+        </div>
+        <div class="slider-row"><span style="width:92px;">水平邊距 X</span><input type="range" min="-20" max="20" value="${t.offsetX}" oninput="ASSETS.tune.offsetX=+this.value;document.getElementById('tv-x').textContent=this.value;"><span id="tv-x" style="width:30px;text-align:right;">${t.offsetX}</span></div>
+        <div class="slider-row"><span style="width:92px;">垂直邊距 Y</span><input type="range" min="-20" max="20" value="${t.offsetY}" oninput="ASSETS.tune.offsetY=+this.value;document.getElementById('tv-y').textContent=this.value;"><span id="tv-y" style="width:30px;text-align:right;">${t.offsetY}</span></div>
+        <div class="slider-row"><span style="width:92px;">水平間距</span><input type="range" min="-10" max="10" value="${t.gapX}" oninput="ASSETS.tune.gapX=+this.value;document.getElementById('tv-gx').textContent=this.value;"><span id="tv-gx" style="width:30px;text-align:right;">${t.gapX}</span></div>
+        <div class="slider-row"><span style="width:92px;">垂直間距</span><input type="range" min="-10" max="10" value="${t.gapY}" oninput="ASSETS.tune.gapY=+this.value;document.getElementById('tv-gy').textContent=this.value;"><span id="tv-gy" style="width:30px;text-align:right;">${t.gapY}</span></div>
+        <div class="slider-row"><span style="width:92px;">四邊內縮 px</span><input type="range" min="0" max="16" value="${t.inset}" oninput="ASSETS.tune.inset=+this.value;document.getElementById('tv-in').textContent=this.value;"><span id="tv-in" style="width:30px;text-align:right;">${t.inset}</span></div>
+        <div class="slider-row">
+          <span style="width:92px;">道具取樣列</span>
+          <div style="display:flex;gap:6px;flex:1;">
+            ${[0,1,2].map(r => `<button onclick="ASSETS.tune.itemRow=${r};openTuneModal();" class="btn btn-sm ${t.itemRow === r ? 'btn-cyan' : ''}">第 ${r + 1} 列</button>`).join('')}
+          </div>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+          <button onclick="ASSETS.tune={offsetX:0,offsetY:0,gapX:0,gapY:0,inset:0,itemRow:0};applyAssetTune();" class="btn btn-sm">重設</button>
+          <button onclick="applyAssetTune()" class="btn btn-sm btn-cyan">套用並重新裁切</button>
+        </div>
+      `);
+    };
+
+    window.openRulesModal = (tabIdx = state.rulesTab) => {
+      state.rulesTab = tabIdx;
+      const unlocked = PROGRESSION_MANAGER.isUnlocked('watcher_defeated');
+      const tabs = ['目標與流程', '回合操作與圖示速查', '結算時序與敵人規則', 'K.O.／O.K. 與補給市場', '職業雙面能力與翻面細節'];
+      let body = '';
+      if (tabIdx === 0) {
+        body = `
+          <div class="callout">
+            <b>遊戲目標與流程：</b>依序面對 Lv.0 → Lv.I → Lv.II → Lv.III 敵人，最後擊敗<b>機械領主</b>即可獲勝。每次擊倒敵人進入下一階段前，都會進入補給階段強化牌組與購買道具。
+          </div>
+          <div class="step-flow">
+            <div class="step-item"><b>起始設置：</b>常駐能力卡與雙面能力卡放在檯面，其餘 6 張基本牌混洗為起始牌庫。</div>
+            <div class="step-item"><b>單人挑戰：</b>任何一道攻勢貫穿閃避與護盾造成實際傷害時，即一擊必死、遊戲失敗。</div>
+          </div>
+        `;
+      } else if (tabIdx === 1) {
+        const rows = [
+          [ICO.dmg, '傷害', '先扣敵人藍盾；破盾後的傷害扣除生命值並計入真實傷害。'],
+          [ICO.shield, '護盾', '抵擋命中大於閃避的攻擊，一般護盾於下回合開始歸零（金剛可保留）。'],
+          [ICO.dodge, '閃避', '命中值小於等於總閃避的敵人攻擊直接無視。'],
+          [ICO.draw, '抽牌', '從牌庫頂抽牌；牌庫空時自動洗回棄牌堆。'],
+          [ICO.row, '新增行動列', '額外開啟 1 條可出牌的行動列。'],
+          [ICO.shuriken, '手裡劍', '置於敵人身上，於回合結束「先手裡劍 → 後充能」結算傷害。'],
+          [ICO.hour, '沙漏充能', '敵人回合充能 +1；等同沙漏數時啟動攻擊或效果。'],
+          [ICO.gear, '生命值齒輪', '敵人或機械領主的最大生命值；歸零後於回合結束結算。'],
+          [ICO.resetShield, '迴圈藍盾', '每回合開始重置敵人藍盾為指定數值（不疊加）。'],
+          [ICO.hit, '命中／傷害', '敵人攻擊列左側為命中值，右側為傷害值。'],
+          [ICO.heal, '綠色回復', '啟動時回復對應點數生命值（上限為最大生命值）。'],
+          [ICO.coin, '金幣', '由 K.O.／O.K. 獲得，用於補給階段買牌與買道具。'],
+        ];
+        body = `
+          <div class="callout">
+            <b>回合操作：</b>每回合抽 3 張牌，預設 1 條行動列。<b>終結技</b>（卡名前後標記 <b>！</b> 且具紅框）打出後立即結束該行動列。未打出的手牌保留至下回合；抽牌時若牌庫已空則自動洗回棄牌堆。
+          </div>
+          <table class="rule-table"><thead><tr><th style="width:48px;">圖示</th><th style="width:120px;">名稱</th><th>說明</th></tr></thead><tbody>${rows.map(([i,n,d]) => `<tr><td style="text-align:center;">${i}</td><td><b>${n}</b></td><td>${d}</td></tr>`).join('')}</tbody></table>
+        `;
+      } else if (tabIdx === 2) {
+        body = `
+          <div class="callout callout-gold"><b>明確結算時序：先手裡劍 → 後充能</b></div>
+          <div class="step-flow">
+            <div class="step-item"><b>(a) 結束回合：</b>棄置本回合全部行動列卡片；未出手牌保留至下回合。</div>
+            <div class="step-item warn"><b>(b) 先手裡劍：</b>結算手裡劍傷害（一般每把 1 傷；爆炸手裡劍每把 2 傷）。先扣藍盾再扣 HP；跨過半血線時立刻拔除敵人<b>當下既有</b>的充能（一般敵人拔 1；機械領主場上全部現役行動卡各拔 1，最低皆 0；若當下為 0 則空放，不預扣新充能）。除非打過風魔手裡劍，否則移除全部手裡劍。</div>
+            <div class="step-item warn"><b>(c) 判定 K.O.／O.K.：</b>敵人 HP ≤ 0 則直接結算勝利與獎勵，不會進入敵人回合。</div>
+            <div class="step-item"><b>(d) 後充能（敵人回合）：</b>未受 EMP 影響時，替一般敵人或機械領主每張現役行動卡加 1 充能並啟動達標卡。</div>
+          </div>
+          <div class="callout">
+            <b>敵人藍盾規則：</b>紅迴圈箭頭＋藍盾代表每回合開始重置為對應藍盾數。<b>被藍盾吸收的傷害不算真實傷害</b>，不計入 O.K. 門檻，也不計入武士「！浴血！」的 N 值。
+          </div>
+          ${unlocked ? `
+            <div class="callout callout-gold">
+              <b>進階內容已解鎖：</b><br/>
+              ・3 名解鎖敵人（Lv.I／II／III）併入對應等級池，每回合開始重置為 2 藍盾。<br/>
+              ・新機械領主<b>「要塞」</b>（HP 40，半血線 ≤ 20）：每回合開始重置為 2 藍盾；若上一敵人回合未發動任何行動卡效果（含充能 +1 後未滿、或被 EMP 略過充能），下回合開始重置為 4 藍盾（不疊加）。行動卡 5 抽到立即補抽 1 張，集滿 2 充能啟動時回復 2 生命（上限 40）並視為已攻擊過。
+            </div>
+          ` : `
+            <div class="callout callout-gold">首次擊敗初始機械領主可解鎖更多敵人與新的機械領主。</div>
+          `}
+        `;
+      } else if (tabIdx === 3) {
+        body = `
+          <div class="callout">
+            <b>K.O.／O.K. 與獎勵市場：</b>單人模式累計<b>真實傷害（不含藍盾吸收）</b>超過生命值 5 點以上即可獲得 O.K. 金幣。補給階段先翻開 2 張獎勵牌；每花 1 金幣可追加翻開 1 張並增加 1 張可拿額度 N。<b>獎勵牌庫即使已空，仍可花 1 金幣增加可拿額度</b>（直到已可拿光檯面全部牌為止）。
+          </div>
+          <div class="callout">
+            <b>開放式道具商店（1 金幣／張）：</b>6 種道具常駐公開陳列，每種庫存 3 張（用完歸還）。持有上限為下一場敵人等級（面對機械領主視為 5 級）。道具不吃武士架式加成。
+          </div>
+          <table class="rule-table"><thead><tr><th style="width:90px;">道具</th><th>用途說明</th></tr></thead><tbody>${ITEM_ORDER.map(id => `<tr><td><b>${ITEM_REGISTRY[id].name}</b></td><td>${ITEM_REGISTRY[id].desc}</td></tr>`).join('')}</tbody></table>
+        `;
+      } else {
+        body = `
+          <div class="callout">
+            <b>忍者雙面能力（每場新敵人開場選擇一次）：</b>看完敵人現況與起始手牌（遇監視者則先棄 1 抽 1）後決定朝上面。之後每回合重置「本回合是否曾翻面」，可在自己回合手動翻轉獲得抽 2 張或 +1 行動列。
+          </div>
+          <div class="callout">
+            <b>鎧甲武士雙面能力（每回合開始選擇）：</b>抽完牌並顯示敵人現況與手牌後決定「侵略如火」（每個傷害圖示 +1）或「不動如山」（每張具有護盾圖示的牌額外 +1 盾）。「攻勢轉換／守勢轉換／變幻無常」可透過底部停靠列選擇執行效果前或後翻面。
+          </div>
+        `;
+      }
+      showModal(`
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <h3 class="modal-title" style="margin:0;">最後之血 — 規則手冊</h3>
+          <button onclick="closeModal()" style="font-size:14px;color:#94a3b8;font-weight:800;">關閉</button>
+        </div>
+        <div class="tab-bar">${tabs.map((t, i) => `<button onclick="openRulesModal(${i})" class="tab-btn ${i === tabIdx ? 'active' : ''}">${t}</button>`).join('')}</div>
+        ${body}
+      `);
+    };
+
+    window.supplySpendCoin = () => {
+      const s = state.supply, p = state.player;
+      if (state.coins < 1) return;
+      if (p.rewardDeck.length === 0 && s.rewardCoinsSpent >= s.revealed.length) return;
+      state.coins -= 1; s.rewardCoinsSpent += 1;
+      if (p.rewardDeck.length > 0) {
+        s.revealed.push(p.rewardDeck.pop());
+        s.marketNotice = '已花 1 金幣翻開 1 張新獎勵牌，並增加 1 張可拿額度。';
+      } else {
+        s.marketNotice = '牌庫已空，未翻出新牌，但可拿額度 +1';
+      }
+      SFX.coin(); render();
+    };
+    window.toggleReward = (uid) => {
+      const s = state.supply, i = s.selectedIds.indexOf(uid);
+      if (i !== -1) s.selectedIds.splice(i, 1);
+      else if (s.selectedIds.length < s.rewardCoinsSpent) s.selectedIds.push(uid);
+      else { spawnFX(`目前最多帶走 ${s.rewardCoinsSpent} 張`, '#f5b942', 50, 40); return; }
+      SFX.card(); render();
+    };
+    window.buyShopItem = (id) => {
+      const p = state.player, s = state.supply;
+      if (state.coins < 1 || (state.itemStock[id] || 0) <= 0 || p.items.length >= s.itemCap) return;
+      state.coins -= 1;
+      state.itemStock[id] -= 1;
+      p.items.push({ uid: nextUid('it'), ...ITEM_REGISTRY[id] });
+      SFX.coin();
+      spawnFX(`購買：${ITEM_REGISTRY[id].name}`, '#f5b942', 50, 42);
+      render();
+    };
+    window.finishSupply = () => {
+      const p = state.player, s = state.supply;
+      s.revealed.forEach(c => s.selectedIds.includes(c.uid) ? p.deck.push(c) : p.rewardDiscard.push(c));
+      enterStage(state.stage + 1);
+    };
+
+    function renderTopBar() {
+      const stages = ['Lv.0', 'Lv.I', 'Lv.II', 'Lv.III', '機械領主'];
+      const p = state.player;
+      const assetPill = ASSETS.status === 'loaded'
+        ? `<span class="pill pill-emerald">貼圖: 已載入 ${ASSETS.loadedSheets}/${ASSETS.totalSheets}</span>`
+        : ASSETS.status === 'loading'
+          ? `<span class="pill pill-cyan">貼圖: 載入中</span>`
+          : `<span class="pill pill-warn">貼圖: 未偵測到 img.zip</span>`;
+      return `
+        <header class="topbar">
+          <div class="topbar-group">
+            <span class="brand">最後之血</span>
+            ${state.screen !== 'landing' ? `<div class="stage-pills">${stages.map((s, i) => `<span class="stage-pill ${i === state.stage ? 'active' : i < state.stage ? 'done' : ''}">${s}</span>`).join('')}</div>` : ''}
+          </div>
+          <div class="topbar-group">
+            ${p ? `
+              <span class="pill pill-gold">${ICO.coin} ${state.coins}</span>
+              <span class="pill">回合 ${state.turn}</span>
+              <button onclick="openPileModal('deck')" class="pill pill-cyan">${ICO.deck} 牌庫 ${p.deck.length}</button>
+              <button onclick="openPileModal('discard')" class="pill">${ICO.deck} 棄牌堆 ${p.discard.length}</button>
+            ` : ''}
+            ${assetPill}
+            <label class="btn btn-xs" style="cursor:pointer;">
+              手動選取 img.zip
+              <input type="file" accept=".zip" style="display:none;" onchange="handleManualZip(this.files[0])" />
+            </label>
+            ${ASSETS.rawZipBuffer ? `<button onclick="openTuneModal()" class="btn btn-xs">微調貼圖</button>` : ''}
+            <button onclick="openRulesModal(state.rulesTab)" class="btn btn-sm btn-cyan">規則</button>
+            <button onclick="state.muted=!state.muted;SFX.muted=state.muted;render();" class="btn btn-xs">${state.muted ? ICO.soundOff : ICO.soundOn}</button>
+            ${state.screen !== 'landing' ? `<button onclick="state.screen='landing';state.dock=null;render();" class="btn btn-xs">返回標題</button>` : ''}
+          </div>
+        </header>
+      `;
+    }
+
+    function renderLanding() {
+      const classes = Object.values(CLASS_REGISTRY);
+      const prog = PROGRESSION_MANAGER.getState();
+      const unlocked = PROGRESSION_MANAGER.isUnlocked('watcher_defeated');
+      return `
+        ${renderTopBar()}
+        <main class="landing">
+          <div class="landing-inner">
+            <div class="landing-hero">
+              <div class="landing-kicker">LAST BLOOD</div>
+              <h1 class="landing-title">最後之血</h1>
+              <div class="lore-box">霓虹與鋼鐵構築的禁區已被機械軍團全面封鎖，高踞終點的「機械領主」正統御著這座死域。
+人類的血肉之軀，完全無法承受任何當代殺傷武力——在這場死鬥裡沒有退路，只要一道攻勢真正貫穿防線，就是一擊必死，流盡你的最後之血。
+唯有接受過特殊訓練的人，憑藉千錘百鍊的成果，才能試圖在死亡的縫隙中求生反擊，在層層警戒與短暫補給間殺出血路，親手終結機械軍團的統治。</div>
+              <div class="rules-hint-line">詳細規則請點擊右上角「規則」按鈕</div>
+            </div>
+
+            <div class="role-grid">
+              ${classes.map(cls => {
+                const art = ASSETS.get(cls.passiveArtKey);
+                return `
+                  <div class="role-card" style="border-color:${cls.themeColor}88;">
+                    <div class="role-card-top">
+                      <div class="role-passive-art" style="border-color:${cls.accentColor}88;">
+                        ${art ? `<img src="${art}" alt="${cls.name}" />` : `<div style="padding:8px;text-align:center;font-size:13px;font-weight:900;color:${cls.accentColor};">${cls.name}</div>`}
+                      </div>
+                      <div style="flex:1;min-width:0;">
+                        <div class="role-name" style="color:${cls.themeColor};">${cls.name}</div>
+                        <div style="font-size:11.5px;color:#cbd5e1;">${cls.passiveText}</div>
+                      </div>
+                    </div>
+                    <div class="role-ability-block">
+                      <div class="role-ability-row">
+                        <span class="role-ability-label">雙面能力（正面）— ${cls.flipFrontTitle}</span>
+                        <span>${cls.flipFrontText}</span>
+                      </div>
+                      <div class="role-ability-row">
+                        <span class="role-ability-label" style="color:var(--gold);">雙面能力（反面）— ${cls.flipBackTitle}</span>
+                        <span>${cls.flipBackText}</span>
+                      </div>
+                    </div>
+                    <button onclick="startNewGame('${cls.id}')" class="btn ${cls.id === 'ninja' ? 'btn-magenta' : 'btn-danger'}" style="padding:11px;font-size:14.5px;font-weight:900;">${cls.btnLabel}</button>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="prog-strip">
+              <span>${unlocked ? (prog.preview ? '進度：預覽解鎖中（已開放新敵人與新機械領主）' : '進度：已解鎖新敵人與新機械領主') : '進度：初始模式'}</span>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button onclick="PROGRESSION_MANAGER.setPreview(${!prog.preview});render();" class="btn btn-xs">${prog.preview ? '關閉預覽' : '預覽解鎖'}</button>
+                <button onclick="PROGRESSION_MANAGER.resetAll();render();" class="btn btn-xs">重設解鎖</button>
+              </div>
+            </div>
+          </div>
+        </main>
+      `;
+    }
+
+    function renderCardHTML(c, isPlayable = true) {
+      const cls = activeClass(), ctx = makeCtx();
+      const art = ASSETS.get(c.art);
+      const preview = isPlayable && cls.describeCardDynamic ? cls.describeCardDynamic(ctx, c) : '';
+      const highlight = isPlayable && cls.isCardHighlighted ? cls.isCardHighlighted(ctx, c) : false;
+      const desc = formatCardDesc(c);
+      const locked = state.busy || !!state.dock;
+      const dName = cardDisplayName(c);
+
+      return `
+        <button ${isPlayable ? `onclick="playCard('${c.uid}')" ${locked ? 'disabled' : ''}` : ''} class="pcard ${c.finisher ? 'is-finisher' : ''} ${c.fresh ? 'fresh' : ''} ${highlight ? 'first-glow' : ''}">
+          <div class="pcard-art-frame">
+            <div class="pcard-top-badges">
+              <div style="display:flex;gap:3px;flex-wrap:wrap;">
+                ${c.fresh ? '<span class="state-tag tag-fresh">新抽</span>' : c.retained ? '<span class="state-tag tag-retained">保留</span>' : ''}
+                ${c.finisher ? '<span class="state-tag tag-fin">終結技</span>' : ''}
+              </div>
+              <span class="zoom-btn" onclick="zoomCard('${esc(dName)}', '${c.art}', '${esc(desc)}', event)">放大</span>
+            </div>
+            ${art ? `<img src="${art}" alt="${esc(dName)}" />` : `
+              <div class="pcard-fallback-body">
+                <div class="pcard-icons">
+                  ${c.effects.filter(e => ['dmg','shield','dodge','shuriken','draw','addRow'].includes(e.t)).map(e => {
+                    const bonus = cls.getCardIconBonus ? cls.getCardIconBonus(ctx, e) : 0;
+                    if (e.t === 'dmg') return `<span class="ico-badge ${bonus ? 'boosted' : ''}">${ICO.dmg}${e.v + bonus}</span>`;
+                    if (e.t === 'shield') return `<span class="ico-badge">${ICO.shield}${e.v}</span>`;
+                    if (e.t === 'dodge') return `<span class="ico-badge">${ICO.dodge}${e.v}</span>`;
+                    if (e.t === 'shuriken') return `<span class="ico-badge">${ICO.shuriken}${e.v}</span>`;
+                    if (e.t === 'draw') return `<span class="ico-badge">${ICO.draw}${e.v}</span>`;
+                    return `<span class="ico-badge">${ICO.row}+${e.v}</span>`;
+                  }).join('')}
+                </div>
+              </div>
+            `}
+          </div>
+          <div class="pcard-caption">
+            <div class="pcard-cap-name">${esc(dName)}</div>
+            <div class="pcard-cap-desc">${esc(desc)}</div>
+            ${preview ? `<div class="pcard-cap-preview">${esc(preview)}</div>` : ''}
+          </div>
+        </button>
+      `;
+    }
+
+    function renderCombat() {
+      const p = state.player, e = state.enemy, cls = activeClass(), ctx = makeCtx();
+      const hpPct = Math.max(0, Math.min(100, (Math.max(0, e.hp) / e.maxHp) * 100));
+      const isDying = e.hp <= 0;
+      const threshold = e.maxHp + 5;
+      const okPct = Math.max(0, Math.min(100, ((e.trueDamageDealt - e.maxHp) / 5) * 100));
+      const okMet = e.trueDamageDealt >= threshold;
+      const allClosed = p.actionRows.length > 0 && p.actionRows.every(r => r.closed);
+      const enemyArt = ASSETS.get(e.key);
+      const backArt = ASSETS.get(e.backKey);
+      const locked = state.busy || !!state.dock;
+      const passiveArt = ASSETS.get(cls.passiveArtKey);
+      const flipInfo = cls.getFlipPanelInfo(ctx);
+
+      return `
+        ${renderTopBar()}
+        <main class="combat-wrap ${state.dock ? 'has-dock' : ''}">
+          <div class="main-col">
+            <section class="enemy-arena">
+              <div id="enemy-card-el" class="enemy-card ${e.isBoss ? 'boss' : ''} ${isDying ? 'dying' : ''} ${state.dock ? 'inspect-focus' : ''}">
+                <div class="enemy-top">
+                  <div style="display:flex;gap:10px;align-items:center;">
+                    <div class="card-thumb" onclick="zoomCard('${esc(e.codeName)}','${e.key}','${esc(e.isBoss ? e.passiveText : `HP ${e.maxHp} / 沙漏 ${e.charge}`)}',event)">
+                      ${enemyArt ? `<img src="${enemyArt}" />` : backArt ? `<img src="${backArt}" />` : (e.isBoss ? FALLBACK_BACK_SVG.boss : FALLBACK_BACK_SVG.enemy)}
+                    </div>
+                    <div>
+                      <div class="enemy-sub">${state.dock ? '請對照敵人狀態做下方決策' : isDying ? '瀕死・可繼續追擊累積 O.K.' : e.isBoss ? '機械領主' : '敵人目標'}</div>
+                      <div class="enemy-code">${e.codeName}</div>
+                    </div>
+                  </div>
+                  <div style="text-align:right;">
+                    <div class="enemy-hp">${ICO.gear} ${e.hp} <span class="enemy-hp-max">/ ${e.maxHp}</span></div>
+                    <div style="font-size:11px;color:#fde047;">真實總傷 ${e.trueDamageDealt}</div>
+                    ${e.blueShield > 0 || (e.traits && e.traits.resetBlueShield) ? `<div class="pill pill-sky" style="margin-top:4px;font-size:11px;">${ICO.resetShield} 藍盾 ${e.blueShield}</div>` : ''}
+                  </div>
+                </div>
+
+                <div class="hp-bar-wrap">
+                  <div class="hp-half-tag">半血線 ≤ ${e.halfHpThreshold}</div>
+                  <div class="hp-track"><div class="hp-fill" style="width:${hpPct}%;"></div><div class="hp-half-line"></div></div>
+                </div>
+
+                ${!e.isBoss && isDying ? `
+                  <div class="ok-box ${okMet ? 'done' : ''}">
+                    <div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:800;color:${okMet ? '#fde047' : '#fed7aa'};">
+                      <span>${okMet ? '已達成 O.K.，結束回合領獎' : `真實傷 ${e.trueDamageDealt} / O.K. 門檻 ${threshold}`}</span>
+                      <span>O.K. +${e.ok} ${ICO.coin}</span>
+                    </div>
+                    <div class="ok-track"><div class="ok-fill" style="width:${Math.max(0, okPct)}%;"></div></div>
+                  </div>
+                ` : ''}
+
+                <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between;">
+                  <span class="pill ${e.halfHpTriggered ? 'pill-done' : 'pill-gold'}" style="font-size:11px;">
+                    ${e.halfHpTriggered ? '半血破充能：已觸發' : e.isBoss ? '半血破充能：全場各 -1' : '半血破充能：待觸發'}
+                  </span>
+                  <span class="pill pill-cyan" style="font-size:11px;">${ICO.shuriken} 手裡劍 ${e.shuriken}</span>
+                </div>
+
+                ${e.isBoss ? `
+                  <div style="font-size:11.5px;padding:6px 9px;border-radius:8px;background:rgba(0,229,255,0.1);border:1px solid rgba(0,229,255,0.35);color:#cffafe;">
+                    常駐：${e.passiveText}
+                  </div>
+                ` : `
+                  <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;">
+                    <div class="pips">
+                      ${ICO.hour}
+                      ${Array.from({ length: e.charge }).map((_, i) => `<span class="pip ${i < e.curCharge ? 'filled' : ''} ${state.shatterAnim && i === e.curCharge ? 'shatter' : ''}"></span>`).join('')}
+                      <span style="color:#cbd5e1;font-size:11px;">${e.curCharge}/${e.charge}</span>
+                    </div>
+                    <span style="font-size:11.5px;color:#cbd5e1;">K.O. <b style="color:var(--gold);">${e.ko}</b> / O.K. <b style="color:var(--gold);">+${e.ok}</b></span>
+                  </div>
+                  <div class="atk-list">
+                    ${e.attacks.map(([h, d]) => `<div class="atk-row"><span style="color:var(--emerald);display:inline-flex;align-items:center;gap:4px;">${ICO.hit} 命中 ${h}</span><span style="color:var(--magenta);display:inline-flex;align-items:center;gap:4px;">${ICO.dmg} 傷害 ${d}</span></div>`).join('')}
+                  </div>
+                `}
+              </div>
+
+              ${e.isBoss ? `
+                <div class="boss-actions">
+                  <div style="display:flex;justify-content:space-between;font-size:11.5px;font-weight:800;color:var(--cyan);">
+                    <span>行動牌庫（剩 ${e.bossDeck.length}／棄 ${e.bossDiscard.length}）</span><span>現役 ${e.activeActions.length} 張</span>
+                  </div>
+                  ${e.activeActions.map(a => {
+                    const aa = ASSETS.get(a.key);
+                    return `
+                      <div class="boss-act-card ${state.shatterAnim ? 'shatter-flash' : ''}">
+                        <div class="card-thumb" style="width:54px;" onclick="zoomCard('${esc(a.name)}','${a.key}','${esc(a.desc || `沙漏 ${a.charge}`)}',event)">
+                          ${aa ? `<img src="${aa}"/>` : FALLBACK_BACK_SVG.boss}
+                        </div>
+                        <div style="flex:1;min-width:0;">
+                          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+                            <b style="font-size:13px;color:#f8fafc;">${a.name}</b>
+                            <div class="pips">
+                              ${Array.from({ length: a.charge }).map((_, i) => `<span class="pip ${i < a.curCharge ? 'filled' : ''} ${state.shatterAnim && i === a.curCharge ? 'shatter' : ''}"></span>`).join('')}
+                              <span style="font-size:11px;color:#fdba74;">${a.curCharge}/${a.charge}</span>
+                            </div>
+                          </div>
+                          <div style="display:flex;flex-wrap:wrap;gap:4px;">
+                            ${a.attacks.map(([h, d]) => `<span class="pill pill-dmg" style="font-size:10.5px;padding:1px 6px;">命中${h}/傷${d}</span>`).join('')}
+                            ${a.heal > 0 ? `<span class="pill pill-emerald" style="font-size:10.5px;padding:1px 6px;">${ICO.heal} 回復 ${a.heal} 生命</span>` : ''}
+                          </div>
+                          ${a.desc ? `<div style="font-size:10px;color:#fde047;margin-top:3px;">${a.desc}</div>` : ''}
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              ` : ''}
+            </section>
+
+            <section class="tactical-grid">
+              <div class="class-panel" style="border-color:${cls.themeColor}88;">
+                <div class="class-panel-top">
+                  <div class="class-thumb">
+                    ${passiveArt ? `<img src="${passiveArt}" />` : `<span style="font-size:10.5px;font-weight:900;color:${cls.accentColor};">${cls.name}</span>`}
+                  </div>
+                  <div class="class-text-box">
+                    <div style="font-weight:900;color:${cls.themeColor};font-size:13px;">${cls.name}（常駐）</div>
+                    <div>${cls.passiveText}</div>
+                  </div>
+                </div>
+                <div class="class-flip-box">
+                  <div style="display:flex;justify-content:space-between;align-items:center;font-size:11px;">
+                    <b style="color:var(--cyan);">目前朝上：${flipInfo.curTitle}</b>
+                    <span style="color:#94a3b8;">${flipInfo.statusNote}</span>
+                  </div>
+                  <div style="font-size:11px;color:#f8fafc;">${flipInfo.curText}</div>
+                  <div style="font-size:10px;color:#94a3b8;border-top:1px dashed #334155;padding-top:4px;">
+                    翻面（${flipInfo.oppTitle}）：${flipInfo.oppText}
+                  </div>
+                  ${cls.id === 'ninja' ? `<button onclick="engineFlipAbility()" ${!flipInfo.canManualFlip || locked ? 'disabled' : ''} class="btn btn-xs btn-magenta">${flipInfo.btnText}</button>` : ''}
+                </div>
+              </div>
+
+              <div class="panel" style="padding:9px 11px;">
+                <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:center;">
+                  <span class="pill pill-sky">${ICO.shield} 護盾 ${p.shield}${p.persistentShield ? ` +${p.persistentShield} 力場` : ''}</span>
+                  <span class="pill pill-emerald">${ICO.dodge} 閃避 ${p.dodge}</span>
+                  ${p.decoyCount ? `<span class="pill pill-gold">誘餌 ×${p.decoyCount}</span>` : ''}
+                  ${p.empActive ? `<span class="pill pill-cyan">EMP 生效</span>` : ''}
+                  ${cls.getStatusBadges(ctx)}
+                </div>
+
+                <div style="font-size:11px;color:#94a3b8;margin-top:7px;">持有道具（點擊使用）：</div>
+                <div class="held-items-grid">
+                  ${p.items.length === 0 ? '<span style="font-size:11px;color:#475569;">目前無持有道具</span>' : p.items.map(it => {
+                    const iart = ASSETS.get(it.art);
+                    const noCoin = it.id === 'support' && state.coins < 1;
+                    return `<button onclick="useItem('${it.uid}')" class="held-item-card" ${locked || noCoin ? 'disabled' : ''}>
+                      <span class="held-item-thumb">${iart ? `<img src="${iart}" />` : '<span style="font-size:9px;color:#94a3b8;">道具</span>'}</span>
+                      <span class="held-item-info">
+                        <span class="held-item-name">${it.name}${noCoin ? '（需 1 金幣）' : ''}</span>
+                        <span class="held-item-desc">${it.desc}</span>
+                      </span>
+                    </button>`;
+                  }).join('')}
+                </div>
+
+                <div class="rows-wrap">
+                  ${p.actionRows.map((r, i) => `
+                    <div onclick="if(!state.player.actionRows[${i}].closed){state.player.selectedRowIdx=${i};render();}" class="action-row ${r.closed ? 'closed' : i === p.selectedRowIdx ? 'selected' : ''}">
+                      <span class="row-tag">列${i + 1} ${r.closed ? '已結束' : '開放'}</span>
+                      <span class="row-stat">卡${r.cards.length} / 閃${r.dodge} / 真傷${r.trueDmg}</span>
+                      ${r.cards.map(c => `<span class="mini-card ${c.finisher ? 'finisher' : ''}">${cardDisplayName(c)}</span>`).join('')}
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </section>
+
+            <section class="panel" style="margin-top:auto;">
+              <div style="font-size:12px;color:var(--muted);margin-bottom:7px;font-weight:700;">
+                手牌（${p.hand.length} 張）— 未出手牌保留至下回合｜結算時序：先手裡劍 → 後充能
+              </div>
+              <div class="hand-area">
+                <div class="hand-grid">
+                  ${p.hand.length === 0 ? '<div style="grid-column:1/-1;text-align:center;color:#64748b;padding:24px;font-size:12.5px;">手牌已空，請點擊「結束回合」</div>' : p.hand.map(c => renderCardHTML(c, true)).join('')}
+                </div>
+                <div class="end-col">
+                  <button onclick="endTurn()" ${locked ? 'disabled' : ''} class="btn-end ${isDying || allClosed ? 'glow' : ''}">
+                    ${isDying ? '結束回合・結算擊殺' : '結束回合'}
+                  </button>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <aside class="log-aside">
+            <div class="log-title">戰鬥日誌</div>
+            <div class="log-body">
+              ${state.logs.map(l => `<div class="log-${l.tone}"><span class="log-turn">[T${l.turn}]</span>${l.msg}</div>`).join('')}
+            </div>
+          </aside>
+        </main>
+      `;
+    }
+
+    function renderDock() {
+      const dockEl = document.getElementById('dock-root');
+      if (!dockEl) return;
+      if (!state.dock || state.screen !== 'combat') { dockEl.innerHTML = ''; return; }
+      window._dockPick = (idx) => { if (state.dock && state.dock.choices[idx]) state.dock.choices[idx].onPick(); };
+      dockEl.innerHTML = `
+        <div class="dock-bar">
+          <div class="dock-head">
+            <div class="dock-title">${state.dock.title}</div>
+            <div class="dock-sub">${state.dock.sub}</div>
+          </div>
+          <div class="dock-choices">
+            ${state.dock.choices.map((ch, idx) => `
+              <button onclick="window._dockPick(${idx})" class="dock-btn ${ch.cls || ''}">
+                <div class="dock-btn-title"><span>${ch.title}</span><span class="pill" style="font-size:10.5px;padding:1px 7px;">${ch.badge || ''}</span></div>
+                <div class="dock-btn-desc">${ch.desc}</div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderSupply() {
+      const s = state.supply, p = state.player;
+      const marketFullyOwned = p.rewardDeck.length === 0 && s.rewardCoinsSpent >= s.revealed.length;
+      return `
+        ${renderTopBar()}
+        <main class="supply-wrap">
+          <div class="supply-banner">
+            <div style="font-size:11px;color:var(--cyan);letter-spacing:0.22em;font-weight:800;">SUPPLY PHASE</div>
+            <h2 style="font-size:25px;font-weight:900;margin:4px 0;">擊敗 ${s.enemyCode}</h2>
+            <p style="font-size:13px;color:var(--gold);">K.O. +${s.ko}${s.ok ? `｜O.K. +${s.ok}` : ''}｜目前金幣：<b>${state.coins}</b></p>
+          </div>
+
+          <section class="panel" style="display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
+              <b style="color:var(--cyan);">一、強化牌組（最多帶走 ${s.rewardCoinsSpent} 張，已選 ${s.selectedIds.length}｜獎勵牌庫剩 ${p.rewardDeck.length} 張）</b>
+              <button onclick="supplySpendCoin()" ${state.coins < 1 || marketFullyOwned ? 'disabled' : ''} class="btn btn-gold btn-sm">
+                ${marketFullyOwned ? '已可拿取檯面全部獎勵牌' : '花 1 金幣追加翻開並 +1 可拿額度'}
+              </button>
+            </div>
+            ${s.marketNotice ? `<div class="callout callout-gold" style="margin:0;">${s.marketNotice}</div>` : ''}
+            <div class="supply-grid">
+              ${s.revealed.map(c => `<div class="${s.selectedIds.includes(c.uid) ? 'selected-glow' : ''}" onclick="toggleReward('${c.uid}')">${renderCardHTML(c, false)}</div>`).join('')}
+            </div>
+          </section>
+
+          <section class="panel" style="display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:8px;">
+              <b style="color:var(--cyan);">二、開放式道具商店（1 金幣／張，6 種公開陳列）</b>
+              <span class="pill pill-cyan">持有上限：${p.items.length} / ${s.itemCap}</span>
+            </div>
+            <div class="shop-grid">
+              ${ITEM_ORDER.map(id => {
+                const it = ITEM_REGISTRY[id], stock = state.itemStock[id] || 0, art = ASSETS.get(it.art);
+                const canBuy = state.coins >= 1 && stock > 0 && p.items.length < s.itemCap;
+                return `
+                  <div class="shop-card">
+                    <div class="shop-card-art">
+                      ${art ? `<img src="${art}" />` : FALLBACK_BACK_SVG.item}
+                    </div>
+                    <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;">
+                      <div style="display:flex;justify-content:space-between;align-items:center;">
+                        <b style="color:var(--gold);font-size:13.5px;">${it.name}</b>
+                        <span style="font-size:11px;color:#94a3b8;">庫存 ${stock}/${it.maxStock}</span>
+                      </div>
+                      <div style="font-size:11px;color:#cbd5e1;line-height:1.35;">${it.desc}</div>
+                      <button onclick="buyShopItem('${id}')" ${canBuy ? '' : 'disabled'} class="btn btn-xs btn-gold" style="margin-top:auto;">購買（1 金幣）</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </section>
+
+          <div style="text-align:center;"><button onclick="finishSupply()" class="btn btn-cyan" style="padding:12px 30px;font-size:15px;">前往下一場戰鬥</button></div>
+        </main>
+      `;
+    }
+
+    function renderEnd(isWin) {
+      const stages = ['Lv.0', 'Lv.I', 'Lv.II', 'Lv.III', '機械領主'];
+      return `
+        ${renderTopBar()}
+        <main class="end-wrap">
+          <div class="end-card ${isWin ? '' : 'defeat'}">
+            <h2 style="font-size:32px;font-weight:900;color:${isWin ? 'var(--cyan)' : 'var(--magenta)'};margin-bottom:6px;">${isWin ? '勝利通關' : '戰鬥失敗'}</h2>
+            <p style="font-size:13px;color:#cbd5e1;">${isWin ? `你已成功擊敗機械領主「${state.enemy.codeName}」。` : state.defeatReason}</p>
+            <div class="stat-grid">
+              <div class="stat-tile">抵達關卡<b>${stages[state.stage] || state.stage}</b></div>
+              <div class="stat-tile">總真實傷害<b>${state.stats.totalTrueDmg}</b></div>
+              <div class="stat-tile">藍盾吸收傷害<b>${state.stats.totalShieldAbsorbed}</b></div>
+              <div class="stat-tile">獲得總金幣<b>${state.stats.coinsEarned}</b></div>
+              <div class="stat-tile">半血破充能<b>${state.stats.halfHpBreaks}</b></div>
+              <div class="stat-tile">O.K. 次數<b>${state.stats.overkills}</b></div>
+            </div>
+            <button onclick="state.screen='landing';state.dock=null;render();" class="btn btn-cyan" style="padding:11px 28px;font-size:15px;">再玩一局</button>
+          </div>
+        </main>
+      `;
+    }
+
+    function render() {
+      const app = document.getElementById('app');
+      if (!app) return;
+      if (state.screen === 'landing') app.innerHTML = renderLanding();
+      else if (state.screen === 'combat') app.innerHTML = renderCombat();
+      else if (state.screen === 'supply') app.innerHTML = renderSupply();
+      else if (state.screen === 'victory') app.innerHTML = renderEnd(true);
+      else if (state.screen === 'defeat') app.innerHTML = renderEnd(false);
+      renderDock();
+    }
+
+    render();
+    autoLoadImgZip();
+  </script>
+</body>
+</html>
