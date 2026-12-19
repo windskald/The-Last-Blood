@@ -569,7 +569,7 @@
       <div style="font-size:17px;font-weight:900;color:var(--cyan);">《最後之血》Last Blood</div>
       <div id="zip-load-text" style="font-size:12.5px;color:#cbd5e1;margin-top:8px;">貼圖: 載入中… 0/16</div>
       <div class="zip-progress-track"><div id="zip-load-bar" class="zip-progress-fill"></div></div>
-      <div style="font-size:11px;color:#64748b;">純 JS 解壓縮・自動偵測外圍白邊與細白分隔線</div>
+      <div style="font-size:11px;color:#64748b;">直接讀取 img 資料夾・自動偵測外圍白邊與細白分隔線</div>
     </div>
   </div>
   <div id="app" style="flex:1;display:flex;flex-direction:column;min-height:100vh;"></div>
@@ -693,9 +693,9 @@
     }
 
     /* =====================================================================
-     * (2) IMG_ZIP_LOADER (Pure JS ZIP Parser + Hard-coded White-Margin Auto-Crop)
+     * (2) IMG_FOLDER_LOADER (Direct ./img/ Fetch + Hard-coded White-Margin Auto-Crop)
      * ===================================================================== */
-    const ZIP_SHEET_SPECS = [
+    const IMAGE_SHEET_SPECS = [
       { id: 'player_back',    suffix: '角色/玩家牌背-01.jpg',             cols: 3, rows: 3, cells: [{ idx: 0, key: 'playerBack' }] },
       { id: 'ninja_basic',    suffix: '角色/忍者/基本牌-01.jpg',           cols: 3, rows: 3, cells: [
         { idx: 0, key: 'ninja_passive' }, { idx: 1, key: 'ninja_flip_front' }, { idx: 2, key: 'ninja_flip_back' },
@@ -728,86 +728,21 @@
     const ASSETS = {
       status: 'loading',
       loadedSheets: 0,
-      totalSheets: ZIP_SHEET_SPECS.length,
+      totalSheets: IMAGE_SHEET_SPECS.length,
       errorMsg: '',
       urls: {},
-      rawZipBuffer: null,
+      rawBlobs: {},
       tune: { offsetX: 0, offsetY: 0, gapX: 0, gapY: 0, inset: 0, itemRow: 0 },
       get(key) { return this.urls[key] || null; },
+      hasRawData() { return Object.keys(this.rawBlobs).length > 0; },
       revokeAll() {
         Object.values(this.urls).forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} });
         this.urls = {};
       },
     };
 
-    function decodeZipName(bytes, gpFlag) {
-      let name = '';
-      if (gpFlag & 0x0800) {
-        name = new TextDecoder('utf-8').decode(bytes);
-      } else {
-        try {
-          name = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-        } catch (e) {
-          try { name = new TextDecoder('big5').decode(bytes); }
-          catch (e2) { name = new TextDecoder('latin1').decode(bytes); }
-        }
-      }
-      return name.replace(/\\/g, '/').replace(/^\.\//, '').normalize('NFC');
-    }
-
-    function parseZipEntries(arrayBuffer) {
-      const view = new DataView(arrayBuffer);
-      const u8 = new Uint8Array(arrayBuffer);
-      const len = arrayBuffer.byteLength;
-      const minEocd = Math.max(0, len - 65557);
-      let eocdOffset = -1;
-      for (let i = len - 22; i >= minEocd; i--) {
-        if (view.getUint32(i, true) === 0x06054b50) { eocdOffset = i; break; }
-      }
-      if (eocdOffset === -1) throw new Error('找不到 ZIP EOCD 標記');
-
-      const totalEntries = view.getUint16(eocdOffset + 10, true);
-      const cdOffset = view.getUint32(eocdOffset + 16, true);
-      const entries = [];
-      let pos = cdOffset;
-
-      for (let i = 0; i < totalEntries; i++) {
-        if (pos + 46 > len || view.getUint32(pos, true) !== 0x02014b50) break;
-        const gpFlag = view.getUint16(pos + 8, true);
-        const method = view.getUint16(pos + 10, true);
-        const compressedSize = view.getUint32(pos + 20, true);
-        const fnLen = view.getUint16(pos + 28, true);
-        const extraLen = view.getUint16(pos + 30, true);
-        const commentLen = view.getUint16(pos + 32, true);
-        const localHeaderOffset = view.getUint32(pos + 42, true);
-        const fnBytes = u8.subarray(pos + 46, pos + 46 + fnLen);
-        const name = decodeZipName(fnBytes, gpFlag);
-        pos += 46 + fnLen + extraLen + commentLen;
-        if (!name || name.endsWith('/') || name.includes('__MACOSX/')) continue;
-        entries.push({ name, method, compressedSize, localHeaderOffset });
-      }
-      return entries;
-    }
-
-    async function extractZipEntryBlob(arrayBuffer, entry) {
-      const view = new DataView(arrayBuffer);
-      const u8 = new Uint8Array(arrayBuffer);
-      const off = entry.localHeaderOffset;
-      if (off + 30 > arrayBuffer.byteLength || view.getUint32(off, true) !== 0x04034b50) {
-        throw new Error(`無效的 Local File Header: ${entry.name}`);
-      }
-      const localFnLen = view.getUint16(off + 26, true);
-      const localExtraLen = view.getUint16(off + 28, true);
-      const dataStart = off + 30 + localFnLen + localExtraLen;
-      const compressed = u8.subarray(dataStart, dataStart + entry.compressedSize);
-      if (entry.method === 0) return new Blob([compressed], { type: 'image/jpeg' });
-      if (entry.method === 8) {
-        if (typeof DecompressionStream === 'undefined') throw new Error('瀏覽器不支援 DecompressionStream');
-        const ds = new DecompressionStream('deflate-raw');
-        const rawBlob = await new Response(new Blob([compressed]).stream().pipeThrough(ds)).blob();
-        return new Blob([rawBlob], { type: 'image/jpeg' });
-      }
-      throw new Error(`不支援的壓縮方式 (${entry.method}): ${entry.name}`);
+    function encodePath(relPath) {
+      return relPath.normalize('NFC').split('/').map(seg => encodeURIComponent(seg)).join('/');
     }
 
     function autoCropAndSliceSheet(img, spec) {
@@ -958,49 +893,73 @@
       return Promise.all(promises);
     }
 
-    async function loadFromZipArrayBuffer(arrayBuffer) {
-      ASSETS.rawZipBuffer = arrayBuffer;
+    async function sliceBlobForSpec(blob, spec) {
+      const url = URL.createObjectURL(blob);
+      try {
+        const img = await new Promise((res, rej) => {
+          const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url;
+        });
+        await autoCropAndSliceSheet(img, spec);
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    async function resliceFromRawBlobs() {
       const txtEl = document.getElementById('zip-load-text');
       const barEl = document.getElementById('zip-load-bar');
-      const entries = parseZipEntries(arrayBuffer);
       ASSETS.revokeAll();
       let found = 0, done = 0;
-
-      for (const spec of ZIP_SHEET_SPECS) {
-        const matched = entries.find(e => e.name.endsWith(spec.suffix));
-        if (matched) {
-          found++;
-          const blob = await extractZipEntryBlob(arrayBuffer, matched);
-          const url = URL.createObjectURL(blob);
+      for (const spec of IMAGE_SHEET_SPECS) {
+        const blob = ASSETS.rawBlobs[spec.id];
+        if (blob) {
           try {
-            const img = await new Promise((res, rej) => {
-              const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url;
-            });
-            await autoCropAndSliceSheet(img, spec);
-          } finally {
-            URL.revokeObjectURL(url);
-          }
+            await sliceBlobForSpec(blob, spec);
+            found++;
+          } catch (e) {}
         }
         done++;
-        if (txtEl) txtEl.textContent = `貼圖: 載入中… ${done}/${ZIP_SHEET_SPECS.length}`;
-        if (barEl) barEl.style.width = `${Math.round((done / ZIP_SHEET_SPECS.length) * 100)}%`;
+        if (txtEl) txtEl.textContent = `貼圖: 載入中… ${done}/${IMAGE_SHEET_SPECS.length}`;
+        if (barEl) barEl.style.width = `${Math.round((done / IMAGE_SHEET_SPECS.length) * 100)}%`;
       }
       ASSETS.loadedSheets = found;
       ASSETS.status = found > 0 ? 'loaded' : 'missing';
-      ASSETS.errorMsg = found > 0 ? '' : 'img.zip 內未找到符合的圖檔';
+      ASSETS.errorMsg = found > 0 ? '' : 'img 資料夾內未找到符合的圖檔';
     }
 
-    async function autoLoadImgZip() {
+    async function autoLoadImgFolder() {
       const overlay = document.getElementById('zip-loading');
+      const txtEl = document.getElementById('zip-load-text');
+      const barEl = document.getElementById('zip-load-bar');
+      ASSETS.revokeAll();
+      ASSETS.rawBlobs = {};
+      let found = 0, done = 0;
+
       try {
-        const resp = await fetch('./img.zip');
-        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-        const buf = await resp.arrayBuffer();
-        await loadFromZipArrayBuffer(buf);
+        await Promise.all(IMAGE_SHEET_SPECS.map(async (spec) => {
+          try {
+            const url = `./img/${encodePath(spec.suffix)}`;
+            const resp = await fetch(url);
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const blob = await resp.blob();
+            ASSETS.rawBlobs[spec.id] = blob;
+            await sliceBlobForSpec(blob, spec);
+            found++;
+          } catch (e) {
+            // Skip missing or failed sheets without blocking others
+          } finally {
+            done++;
+            if (txtEl) txtEl.textContent = `貼圖: 載入中… ${done}/${IMAGE_SHEET_SPECS.length}`;
+            if (barEl) barEl.style.width = `${Math.round((done / IMAGE_SHEET_SPECS.length) * 100)}%`;
+          }
+        }));
+        ASSETS.loadedSheets = found;
+        ASSETS.status = found > 0 ? 'loaded' : 'missing';
+        ASSETS.errorMsg = found > 0 ? '' : '無法直接讀取 ./img/ 資料夾內圖檔';
       } catch (err) {
         ASSETS.status = 'missing';
         ASSETS.loadedSheets = 0;
-        ASSETS.errorMsg = err.message || '無法直接讀取 ./img.zip';
+        ASSETS.errorMsg = err.message || '無法直接讀取 ./img/ 資料夾';
       } finally {
         if (overlay) {
           overlay.classList.add('hide');
@@ -1010,24 +969,41 @@
       }
     }
 
-    window.handleManualZip = async (file) => {
-      if (!file) return;
+    window.handleManualFolder = async (fileList) => {
+      if (!fileList || fileList.length === 0) return;
       try {
-        const buf = await file.arrayBuffer();
-        await loadFromZipArrayBuffer(buf);
-        spawnFX(`貼圖已載入 ${ASSETS.loadedSheets}/${ASSETS.totalSheets}`, '#00e5ff', 50, 22);
+        const files = Array.from(fileList).map(file => ({
+          file,
+          normPath: (file.webkitRelativePath || file.name).replace(/\\/g, '/').normalize('NFC').toLowerCase(),
+        }));
+        ASSETS.revokeAll();
+        ASSETS.rawBlobs = {};
+        let found = 0;
+        for (const spec of IMAGE_SHEET_SPECS) {
+          const targetSuffix = spec.suffix.normalize('NFC').toLowerCase();
+          const matched = files.find(x => x.normPath.endsWith(targetSuffix));
+          if (matched) {
+            ASSETS.rawBlobs[spec.id] = matched.file;
+            await sliceBlobForSpec(matched.file, spec);
+            found++;
+          }
+        }
+        ASSETS.loadedSheets = found;
+        ASSETS.status = found > 0 ? 'loaded' : 'missing';
+        ASSETS.errorMsg = found > 0 ? '' : '所選資料夾內未找到符合的圖檔';
+        spawnFX(found > 0 ? `貼圖已載入 ${ASSETS.loadedSheets}/${ASSETS.totalSheets}` : '未找到符合的圖檔', found > 0 ? '#00e5ff' : '#ff2a6d', 50, 22);
         render();
       } catch (e) {
         ASSETS.status = 'missing';
-        ASSETS.errorMsg = 'ZIP 解析失敗';
-        spawnFX('ZIP 讀取失敗', '#ff2a6d', 50, 28);
+        ASSETS.errorMsg = '資料夾讀取失敗';
+        spawnFX('資料夾讀取失敗', '#ff2a6d', 50, 28);
         render();
       }
     };
 
     window.applyAssetTune = async () => {
-      if (!ASSETS.rawZipBuffer) return;
-      await loadFromZipArrayBuffer(ASSETS.rawZipBuffer);
+      if (!ASSETS.hasRawData()) return;
+      await resliceFromRawBlobs();
       closeModal();
       spawnFX('已重新套用貼圖微調', '#00e5ff', 50, 22);
       render();
@@ -2460,7 +2436,7 @@
         ? `<span class="pill pill-emerald">貼圖: 已載入 ${ASSETS.loadedSheets}/${ASSETS.totalSheets}</span>`
         : ASSETS.status === 'loading'
           ? `<span class="pill pill-cyan">貼圖: 載入中</span>`
-          : `<span class="pill pill-warn">貼圖: 未偵測到 img.zip</span>`;
+          : `<span class="pill pill-warn">貼圖: 未偵測到 img 資料夾</span>`;
       return `
         <header class="topbar">
           <div class="topbar-group">
@@ -2476,10 +2452,10 @@
             ` : ''}
             ${assetPill}
             <label class="btn btn-xs" style="cursor:pointer;">
-              手動選取 img.zip
-              <input type="file" accept=".zip" style="display:none;" onchange="handleManualZip(this.files[0])" />
+              手動選取 img 資料夾
+              <input type="file" webkitdirectory multiple accept="image/*" style="display:none;" onchange="handleManualFolder(this.files)" />
             </label>
-            ${ASSETS.rawZipBuffer ? `<button onclick="openTuneModal()" class="btn btn-xs">微調貼圖</button>` : ''}
+            ${ASSETS.hasRawData() ? `<button onclick="openTuneModal()" class="btn btn-xs">微調貼圖</button>` : ''}
             <button onclick="openRulesModal(state.rulesTab)" class="btn btn-sm btn-cyan">規則</button>
             <button onclick="state.muted=!state.muted;SFX.muted=state.muted;render();" class="btn btn-xs">${state.muted ? ICO.soundOff : ICO.soundOn}</button>
             ${state.screen !== 'landing' ? `<button onclick="state.screen='landing';state.dock=null;render();" class="btn btn-xs">返回標題</button>` : ''}
@@ -2902,7 +2878,7 @@
     }
 
     render();
-    autoLoadImgZip();
+    autoLoadImgFolder();
   </script>
 </body>
 </html>
