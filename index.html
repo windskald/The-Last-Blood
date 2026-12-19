@@ -1038,7 +1038,6 @@
      * ===================================================================== */
     const PROGRESSION_MANAGER = {
       STORAGE_KEY: 'last_blood_progression_v1',
-      _preview: false,
       _load() {
         try {
           const raw = localStorage.getItem(this.STORAGE_KEY);
@@ -1052,7 +1051,6 @@
       },
       isUnlocked(req) {
         if (!req) return true;
-        if (this._preview) return true;
         return !!this._load().flags[req];
       },
       unlock(flag) {
@@ -1064,11 +1062,9 @@
         return isNew;
       },
       resetAll() {
-        this._preview = false;
         this._save({ flags: {} });
       },
-      setPreview(bool) { this._preview = !!bool; },
-      getState() { return { flags: { ...this._load().flags }, preview: this._preview }; },
+      getState() { return { flags: { ...this._load().flags } }; },
     };
 
     /* =====================================================================
@@ -2494,7 +2490,6 @@
 
     function renderLanding() {
       const classes = Object.values(CLASS_REGISTRY);
-      const prog = PROGRESSION_MANAGER.getState();
       const unlocked = PROGRESSION_MANAGER.isUnlocked('watcher_defeated');
       return `
         ${renderTopBar()}
@@ -2540,9 +2535,8 @@
             </div>
 
             <div class="prog-strip">
-              <span>${unlocked ? (prog.preview ? '進度：預覽解鎖中（已開放新敵人與新機械領主）' : '進度：已解鎖新敵人與新機械領主') : '進度：初始模式'}</span>
+              <span>${unlocked ? '進度：已解鎖新敵人與新機械領主' : '進度：初始模式'}</span>
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                <button onclick="PROGRESSION_MANAGER.setPreview(${!prog.preview});render();" class="btn btn-xs">${prog.preview ? '關閉預覽' : '預覽解鎖'}</button>
                 <button onclick="PROGRESSION_MANAGER.resetAll();render();" class="btn btn-xs">重設解鎖</button>
               </div>
             </div>
