@@ -56,28 +56,21 @@
     button:active:not(:disabled) { transform: scale(0.97); }
     .svg-ico { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; vertical-align: middle; }
 
-    /* Loading Overlay */
-    #zip-loading {
-      position: fixed; inset: 0; z-index: 120;
-      background: rgba(7, 9, 14, 0.94);
-      display: flex; align-items: center; justify-content: center; padding: 20px;
-      transition: opacity 0.3s ease;
+    /* Art Slots & Loading Status */
+    .art-slot-media {
+      position: relative; width: 100%; height: 100%;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      overflow: hidden;
     }
-    #zip-loading.hide { opacity: 0; pointer-events: none; }
-    .zip-load-card {
-      width: 100%; max-width: 440px;
-      background: var(--panel); border: 1.5px solid rgba(0, 229, 255, 0.55);
-      border-radius: 16px; padding: 22px; text-align: center;
-      box-shadow: 0 0 38px rgba(0, 229, 255, 0.2);
+    .art-slot-media img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .art-status-text {
+      font-size: 9.5px; color: #94a3b8; font-weight: 700;
+      text-align: center; line-height: 1.2; padding: 1px 4px;
     }
-    .zip-progress-track {
-      height: 10px; border-radius: 99px;
-      background: rgba(255,255,255,0.08); overflow: hidden; margin: 12px 0 6px;
-    }
-    .zip-progress-fill {
-      height: 100%; width: 0%;
-      background: linear-gradient(90deg, var(--magenta), var(--cyan));
-      transition: width 0.16s ease;
+    .art-status-overlay {
+      position: absolute; bottom: 2px; left: 2px; right: 2px;
+      font-size: 8.5px; color: #cbd5e1; background: rgba(7,9,14,0.82);
+      border-radius: 4px; padding: 1px 2px; text-align: center; pointer-events: none;
     }
 
     /* Buttons & Pills */
@@ -178,11 +171,14 @@
     }
     .role-card-top { display: flex; gap: 14px; align-items: flex-start; }
     .role-passive-art {
-      width: 96px; aspect-ratio: 63 / 88; border-radius: 10px; overflow: hidden;
+      position: relative; width: 96px; aspect-ratio: 63 / 88; border-radius: 10px; overflow: hidden;
       border: 1.5px solid rgba(255,255,255,0.25); background: #07090e; flex-shrink: 0;
       display: flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: border-color 0.16s ease, box-shadow 0.16s ease;
     }
+    .role-passive-art:hover { border-color: var(--cyan) !important; box-shadow: 0 0 14px rgba(0,229,255,0.45); }
     .role-passive-art img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .role-passive-art .zoom-btn { position: absolute; top: 4px; right: 4px; z-index: 4; }
     .role-name { font-size: 22px; font-weight: 900; margin-bottom: 4px; }
     .role-ability-block {
       background: rgba(7, 9, 14, 0.72); border: 1px solid rgba(148,163,184,0.2);
@@ -567,14 +563,6 @@
   </style>
 </head>
 <body>
-  <div id="zip-loading">
-    <div class="zip-load-card">
-      <div style="font-size:17px;font-weight:900;color:var(--cyan);">《最後之血》Last Blood</div>
-      <div id="zip-load-text" style="font-size:12.5px;color:#cbd5e1;margin-top:8px;">貼圖: 載入中… 0/16</div>
-      <div class="zip-progress-track"><div id="zip-load-bar" class="zip-progress-fill"></div></div>
-      <div style="font-size:11px;color:#64748b;">純 JS 解壓縮・自動偵測外圍白邊與細白分隔線</div>
-    </div>
-  </div>
   <div id="app" style="flex:1;display:flex;flex-direction:column;min-height:100vh;"></div>
   <div id="dock-root"></div>
   <div id="modal-root"></div>
@@ -697,7 +685,7 @@
     }
 
     /* =====================================================================
-     * (2) IMG_ZIP_LOADER (Pure JS ZIP Parser + Hard-coded White-Margin Auto-Crop)
+     * (2) IMG_FOLDER_LOADER (Non-blocking ./img/ Fetch + Retry + In-place Patch)
      * ===================================================================== */
     const ZIP_SHEET_SPECS = [
       { id: 'player_back',    suffix: '角色/玩家牌背-01.jpg',             cols: 3, rows: 3, cells: [{ idx: 0, key: 'playerBack' }] },
@@ -729,13 +717,29 @@
       { id: 'bastion_back',   suffix: '首領/要塞/要塞牌背-01.jpg',          cols: 3, rows: 3, cells: [{ idx: 0, key: 'bastionBack' }] },
     ];
 
+
+    const ITEM_ART_KEYS = ['support', 'decoy', 'dynamite', 'emp', 'forcefield', 'adrenaline'].map(id => `item_${id}`);
+    const LOAD_PRIORITY_ORDER = [
+      'ninja_basic', 'samurai_basic', 'player_back', 'enemy_init', 'enemy_back', 'items', 'item_back',
+      'ninja_r1', 'ninja_r2', 'samurai_r1', 'samurai_r2', 'watcher', 'watcher_back',
+      'enemy_unlock', 'bastion', 'bastion_back',
+    ];
+    const ART_KEY_TO_SHEET_ID = {};
+    ZIP_SHEET_SPECS.forEach(spec => {
+      const keys = spec.isItemSheet ? ITEM_ART_KEYS : spec.cells.map(c => c.key);
+      keys.forEach(k => { ART_KEY_TO_SHEET_ID[k] = spec.id; });
+    });
+
     const ASSETS = {
       status: 'loading',
+      downloading: false,
       loadedSheets: 0,
       totalSheets: ZIP_SHEET_SPECS.length,
       errorMsg: '',
       urls: {},
-      rawZipBuffer: null,
+      blobs: {},
+      sheetStatus: {},
+      sheetErrors: {},
       tune: { offsetX: 0, offsetY: 0, gapX: 0, gapY: 0, inset: 0, itemRow: 0 },
       get(key) { return this.urls[key] || null; },
       revokeAll() {
@@ -743,75 +747,84 @@
         this.urls = {};
       },
     };
+    ZIP_SHEET_SPECS.forEach(spec => { ASSETS.sheetStatus[spec.id] = 'pending'; });
 
-    function decodeZipName(bytes, gpFlag) {
-      let name = '';
-      if (gpFlag & 0x0800) {
-        name = new TextDecoder('utf-8').decode(bytes);
+    function getSheetStatusLabel(sheetId) {
+      if (!sheetId) return '圖片未載入';
+      const st = ASSETS.sheetStatus[sheetId];
+      if (st === 'failed') return '圖片未載入';
+      if (st === 'loaded') return '圖片未載入';
+      return '圖片下載中…';
+    }
+
+    function encodeSheetUrl(suffix) {
+      return './img/' + suffix.split('/').map(encodeURIComponent).join('/');
+    }
+
+    function getAssetCounts() {
+      let loaded = 0, failed = 0;
+      ZIP_SHEET_SPECS.forEach(s => {
+        const st = ASSETS.sheetStatus[s.id];
+        if (st === 'loaded') loaded++;
+        else if (st === 'failed') failed++;
+      });
+      return { loaded, failed, total: ZIP_SHEET_SPECS.length, remaining: ZIP_SHEET_SPECS.length - loaded };
+    }
+
+    function renderAssetControlsHTML() {
+      const { loaded, failed, total, remaining } = getAssetCounts();
+      let pillHtml = '';
+      if (ASSETS.downloading) {
+        pillHtml = `<span class="pill pill-cyan">貼圖: 下載中… ${loaded}/${total}${failed ? `（失敗 ${failed}）` : ''}</span>`;
+      } else if (loaded === total) {
+        pillHtml = `<span class="pill pill-emerald">貼圖: 已載入 ${loaded}/${total}</span>`;
+      } else if (loaded > 0) {
+        pillHtml = `<span class="pill pill-warn">貼圖: 已載入 ${loaded}/${total}${failed ? `（失敗 ${failed}）` : `（未載入 ${remaining}）`}</span>`;
       } else {
-        try {
-          name = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-        } catch (e) {
-          try { name = new TextDecoder('big5').decode(bytes); }
-          catch (e2) { name = new TextDecoder('latin1').decode(bytes); }
+        pillHtml = `<span class="pill pill-warn">貼圖: 未載入 0/${total}</span>`;
+      }
+      const retryBtn = (!ASSETS.downloading && failed > 0)
+        ? `<button type="button" onclick="retryFailedSheets()" class="btn btn-xs btn-gold">重新接續下載 (${failed})</button>`
+        : '';
+      const folderBtn = `<label class="btn btn-xs" style="cursor:pointer;">手動選取 img 資料夾<input type="file" webkitdirectory multiple accept="image/*" style="display:none;" onchange="handleManualImgFolder(this.files);this.value='';" /></label>`;
+      const tuneBtn = loaded > 0
+        ? `<button type="button" onclick="openTuneModal()" class="btn btn-xs">微調貼圖</button>`
+        : '';
+      return `${pillHtml}${retryBtn}${folderBtn}${tuneBtn}`;
+    }
+
+    function updateAssetControlsUI() {
+      const slot = document.getElementById('asset-controls-slot');
+      if (slot) slot.innerHTML = renderAssetControlsHTML();
+    }
+
+    function patchSheetStatus(sheetId) {
+      const label = getSheetStatusLabel(sheetId);
+      document.querySelectorAll(`[data-sheet-status="${sheetId}"]`).forEach(el => {
+        el.textContent = label;
+      });
+    }
+
+    function patchLoadedArt(updatedKeys) {
+      if (!updatedKeys || updatedKeys.length === 0) return;
+      const keySet = new Set(updatedKeys);
+      document.querySelectorAll('.art-slot-media[data-art-key]').forEach(el => {
+        const key = el.dataset.artKey;
+        const fbKey = el.dataset.artFallbackKey || '';
+        const alt = el.dataset.artAlt || '';
+        if (key && keySet.has(key)) {
+          const url = ASSETS.get(key);
+          if (url) {
+            el.innerHTML = `<img src="${url}" alt="${esc(alt)}" />`;
+            el.dataset.artLoaded = 'front';
+          }
+        } else if (fbKey && keySet.has(fbKey) && el.dataset.artLoaded !== 'front') {
+          const fbUrl = ASSETS.get(fbKey);
+          if (fbUrl) {
+            el.innerHTML = `<img src="${fbUrl}" alt="${esc(alt)}" />`;
+          }
         }
-      }
-      return name.replace(/\\/g, '/').replace(/^\.\//, '').normalize('NFC');
-    }
-
-    function parseZipEntries(arrayBuffer) {
-      const view = new DataView(arrayBuffer);
-      const u8 = new Uint8Array(arrayBuffer);
-      const len = arrayBuffer.byteLength;
-      const minEocd = Math.max(0, len - 65557);
-      let eocdOffset = -1;
-      for (let i = len - 22; i >= minEocd; i--) {
-        if (view.getUint32(i, true) === 0x06054b50) { eocdOffset = i; break; }
-      }
-      if (eocdOffset === -1) throw new Error('找不到 ZIP EOCD 標記');
-
-      const totalEntries = view.getUint16(eocdOffset + 10, true);
-      const cdOffset = view.getUint32(eocdOffset + 16, true);
-      const entries = [];
-      let pos = cdOffset;
-
-      for (let i = 0; i < totalEntries; i++) {
-        if (pos + 46 > len || view.getUint32(pos, true) !== 0x02014b50) break;
-        const gpFlag = view.getUint16(pos + 8, true);
-        const method = view.getUint16(pos + 10, true);
-        const compressedSize = view.getUint32(pos + 20, true);
-        const fnLen = view.getUint16(pos + 28, true);
-        const extraLen = view.getUint16(pos + 30, true);
-        const commentLen = view.getUint16(pos + 32, true);
-        const localHeaderOffset = view.getUint32(pos + 42, true);
-        const fnBytes = u8.subarray(pos + 46, pos + 46 + fnLen);
-        const name = decodeZipName(fnBytes, gpFlag);
-        pos += 46 + fnLen + extraLen + commentLen;
-        if (!name || name.endsWith('/') || name.includes('__MACOSX/')) continue;
-        entries.push({ name, method, compressedSize, localHeaderOffset });
-      }
-      return entries;
-    }
-
-    async function extractZipEntryBlob(arrayBuffer, entry) {
-      const view = new DataView(arrayBuffer);
-      const u8 = new Uint8Array(arrayBuffer);
-      const off = entry.localHeaderOffset;
-      if (off + 30 > arrayBuffer.byteLength || view.getUint32(off, true) !== 0x04034b50) {
-        throw new Error(`無效的 Local File Header: ${entry.name}`);
-      }
-      const localFnLen = view.getUint16(off + 26, true);
-      const localExtraLen = view.getUint16(off + 28, true);
-      const dataStart = off + 30 + localFnLen + localExtraLen;
-      const compressed = u8.subarray(dataStart, dataStart + entry.compressedSize);
-      if (entry.method === 0) return new Blob([compressed], { type: 'image/jpeg' });
-      if (entry.method === 8) {
-        if (typeof DecompressionStream === 'undefined') throw new Error('瀏覽器不支援 DecompressionStream');
-        const ds = new DecompressionStream('deflate-raw');
-        const rawBlob = await new Response(new Blob([compressed]).stream().pipeThrough(ds)).blob();
-        return new Blob([rawBlob], { type: 'image/jpeg' });
-      }
-      throw new Error(`不支援的壓縮方式 (${entry.method}): ${entry.name}`);
+      });
     }
 
     function autoCropAndSliceSheet(img, spec) {
@@ -955,86 +968,154 @@
         out.width = sw; out.height = sh;
         out.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
         out.toBlob(blob => {
-          if (blob) ASSETS.urls[cell.key] = URL.createObjectURL(blob);
-          resolve();
+          if (blob) {
+            if (ASSETS.urls[cell.key]) { try { URL.revokeObjectURL(ASSETS.urls[cell.key]); } catch (e) {} }
+            ASSETS.urls[cell.key] = URL.createObjectURL(blob);
+          }
+          resolve(cell.key);
         }, 'image/jpeg', 0.9);
       }));
-      return Promise.all(promises);
+      return Promise.all(promises).then(keys => keys.filter(Boolean));
     }
 
-    async function loadFromZipArrayBuffer(arrayBuffer) {
-      ASSETS.rawZipBuffer = arrayBuffer;
-      const txtEl = document.getElementById('zip-load-text');
-      const barEl = document.getElementById('zip-load-bar');
-      const entries = parseZipEntries(arrayBuffer);
-      ASSETS.revokeAll();
-      let found = 0, done = 0;
 
-      for (const spec of ZIP_SHEET_SPECS) {
-        const matched = entries.find(e => e.name.endsWith(spec.suffix));
-        if (matched) {
-          found++;
-          const blob = await extractZipEntryBlob(arrayBuffer, matched);
-          const url = URL.createObjectURL(blob);
+    async function decodeAndSliceBlob(blob, spec) {
+      const tempUrl = URL.createObjectURL(blob);
+      try {
+        const img = await new Promise((res, rej) => {
+          const i = new Image();
+          i.onload = () => res(i);
+          i.onerror = () => rej(new Error('圖片解碼失敗'));
+          i.src = tempUrl;
+        });
+        return await autoCropAndSliceSheet(img, spec);
+      } finally {
+        URL.revokeObjectURL(tempUrl);
+      }
+    }
+
+    async function fetchSheetWithTimeout(spec, timeoutMs = 25000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const resp = await fetch(encodeSheetUrl(spec.suffix), { signal: controller.signal });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        return await resp.blob();
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function loadSheetsQueue(specsToLoad) {
+      if (ASSETS.downloading || !specsToLoad || specsToLoad.length === 0) return;
+      ASSETS.downloading = true;
+      ASSETS.status = 'loading';
+      specsToLoad.forEach(spec => {
+        ASSETS.sheetStatus[spec.id] = 'loading';
+        delete ASSETS.sheetErrors[spec.id];
+        patchSheetStatus(spec.id);
+      });
+      updateAssetControlsUI();
+
+      let nextIdx = 0;
+      const concurrency = Math.min(4, specsToLoad.length);
+      const worker = async () => {
+        while (nextIdx < specsToLoad.length) {
+          const spec = specsToLoad[nextIdx++];
+          if (ASSETS.sheetStatus[spec.id] === 'loaded') continue;
           try {
-            const img = await new Promise((res, rej) => {
-              const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url;
-            });
-            await autoCropAndSliceSheet(img, spec);
-          } finally {
-            URL.revokeObjectURL(url);
+            const blob = await fetchSheetWithTimeout(spec);
+            const updatedKeys = await decodeAndSliceBlob(blob, spec);
+            ASSETS.blobs[spec.id] = blob;
+            ASSETS.sheetStatus[spec.id] = 'loaded';
+            ASSETS.loadedSheets = getAssetCounts().loaded;
+            patchLoadedArt(updatedKeys);
+            updateAssetControlsUI();
+          } catch (err) {
+            ASSETS.sheetStatus[spec.id] = 'failed';
+            ASSETS.sheetErrors[spec.id] = err && err.name === 'AbortError' ? '逾時' : ((err && err.message) || '下載失敗');
+            patchSheetStatus(spec.id);
+            updateAssetControlsUI();
           }
         }
-        done++;
-        if (txtEl) txtEl.textContent = `貼圖: 載入中… ${done}/${ZIP_SHEET_SPECS.length}`;
-        if (barEl) barEl.style.width = `${Math.round((done / ZIP_SHEET_SPECS.length) * 100)}%`;
-      }
-      ASSETS.loadedSheets = found;
-      ASSETS.status = found > 0 ? 'loaded' : 'missing';
-      ASSETS.errorMsg = found > 0 ? '' : 'img.zip 內未找到符合的圖檔';
+      };
+
+      await Promise.all(Array.from({ length: concurrency }, worker));
+      const { loaded, failed, total } = getAssetCounts();
+      ASSETS.downloading = false;
+      ASSETS.loadedSheets = loaded;
+      ASSETS.status = loaded === total ? 'loaded' : (loaded > 0 ? 'partial' : 'missing');
+      ASSETS.errorMsg = failed > 0 ? `${failed} 張圖表載入失敗` : '';
+      updateAssetControlsUI();
     }
 
-    async function autoLoadImgZip() {
-      const overlay = document.getElementById('zip-loading');
-      try {
-        const resp = await fetch('./img.zip');
-        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-        const buf = await resp.arrayBuffer();
-        await loadFromZipArrayBuffer(buf);
-      } catch (err) {
-        ASSETS.status = 'missing';
-        ASSETS.loadedSheets = 0;
-        ASSETS.errorMsg = err.message || '無法直接讀取 ./img.zip';
-      } finally {
-        if (overlay) {
-          overlay.classList.add('hide');
-          setTimeout(() => overlay.remove(), 340);
+    function startBackgroundImgLoad() {
+      const rank = (id) => {
+        const i = LOAD_PRIORITY_ORDER.indexOf(id);
+        return i === -1 ? 999 : i;
+      };
+      const ordered = [...ZIP_SHEET_SPECS].sort((a, b) => rank(a.id) - rank(b.id));
+      loadSheetsQueue(ordered);
+    }
+
+    window.retryFailedSheets = () => {
+      if (ASSETS.downloading) return;
+      const pendingOrFailed = ZIP_SHEET_SPECS.filter(s => ASSETS.sheetStatus[s.id] !== 'loaded');
+      if (pendingOrFailed.length === 0) return;
+      const rank = (id) => {
+        const i = LOAD_PRIORITY_ORDER.indexOf(id);
+        return i === -1 ? 999 : i;
+      };
+      pendingOrFailed.sort((a, b) => rank(a.id) - rank(b.id));
+      loadSheetsQueue(pendingOrFailed);
+    };
+
+    window.handleManualImgFolder = async (fileList) => {
+      if (!fileList || fileList.length === 0) return;
+      const files = Array.from(fileList);
+      let loadedNow = 0;
+      const allUpdatedKeys = [];
+      for (const spec of ZIP_SHEET_SPECS) {
+        const normSuffix = spec.suffix.normalize('NFC');
+        const matched = files.find(f => {
+          const rel = (f.webkitRelativePath || f.name).replace(/\\/g, '/').normalize('NFC');
+          return rel === normSuffix || rel.endsWith('/' + normSuffix);
+        });
+        if (matched) {
+          try {
+            const updatedKeys = await decodeAndSliceBlob(matched, spec);
+            ASSETS.blobs[spec.id] = matched;
+            ASSETS.sheetStatus[spec.id] = 'loaded';
+            delete ASSETS.sheetErrors[spec.id];
+            loadedNow++;
+            allUpdatedKeys.push(...updatedKeys);
+          } catch (e) {
+            ASSETS.sheetStatus[spec.id] = 'failed';
+            ASSETS.sheetErrors[spec.id] = '圖片解碼失敗';
+            patchSheetStatus(spec.id);
+          }
         }
-        render();
       }
-    }
-
-    window.handleManualZip = async (file) => {
-      if (!file) return;
-      try {
-        const buf = await file.arrayBuffer();
-        await loadFromZipArrayBuffer(buf);
-        spawnFX(`貼圖已載入 ${ASSETS.loadedSheets}/${ASSETS.totalSheets}`, '#00e5ff', 50, 22);
-        render();
-      } catch (e) {
-        ASSETS.status = 'missing';
-        ASSETS.errorMsg = 'ZIP 解析失敗';
-        spawnFX('ZIP 讀取失敗', '#ff2a6d', 50, 28);
-        render();
-      }
+      const { loaded, total } = getAssetCounts();
+      ASSETS.loadedSheets = loaded;
+      ASSETS.status = loaded === total ? 'loaded' : (loaded > 0 ? 'partial' : 'missing');
+      patchLoadedArt(allUpdatedKeys);
+      updateAssetControlsUI();
+      if (loadedNow > 0) spawnFX(`已載入 ${loadedNow} 張圖表（共 ${loaded}/${total}）`, '#00e5ff', 50, 22);
+      else spawnFX('資料夾內未找到符合的圖檔', '#ff2a6d', 50, 28);
     };
 
     window.applyAssetTune = async () => {
-      if (!ASSETS.rawZipBuffer) return;
-      await loadFromZipArrayBuffer(ASSETS.rawZipBuffer);
+      const cachedSpecs = ZIP_SHEET_SPECS.filter(s => !!ASSETS.blobs[s.id]);
+      if (cachedSpecs.length === 0) return;
+      const allUpdatedKeys = [];
+      for (const spec of cachedSpecs) {
+        const updatedKeys = await decodeAndSliceBlob(ASSETS.blobs[spec.id], spec);
+        allUpdatedKeys.push(...updatedKeys);
+      }
       closeModal();
+      patchLoadedArt(allUpdatedKeys);
       spawnFX('已重新套用貼圖微調', '#00e5ff', 50, 22);
-      render();
     };
 
     /* =====================================================================
@@ -2174,7 +2255,11 @@
           ${ITEM_ORDER.map(id => {
             const d = ITEM_REGISTRY[id], art = ASSETS.get(d.art);
             return `<div class="choice-card" style="cursor:pointer;" onclick="pickSupportItem('${d.id}', ${isEnemyFirstTurn ? 'true' : 'false'})">
-              ${art ? `<div style="width:100%;aspect-ratio:63/88;background:#07090e;border-radius:7px;overflow:hidden;margin-bottom:4px;"><img src="${art}" style="width:100%;height:100%;object-fit:contain;"/></div>` : ''}
+              <div style="width:100%;aspect-ratio:63/88;background:#07090e;border-radius:7px;overflow:hidden;margin-bottom:4px;border:1px solid rgba(255,255,255,0.16);">
+                <div class="art-slot-media" data-art-key="${d.art}" data-art-alt="${esc(d.name)}">
+                  ${art ? `<img src="${art}" alt="${esc(d.name)}" />` : `${FALLBACK_BACK_SVG.item}<span class="art-status-overlay" data-sheet-status="items">${getSheetStatusLabel('items')}</span>`}
+                </div>
+              </div>
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
                 <b style="color:var(--gold);font-size:13.5px;">${d.name}</b>
                 <button type="button" class="zoom-btn" onclick="zoomItem('${d.id}', event)">放大</button>
@@ -2328,8 +2413,12 @@
           <button type="button" onclick="closeZoom()" style="font-size:14px;color:#94a3b8;font-weight:800;">關閉</button>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center;">
-          ${art ? `<img src="${art}" style="max-width:260px;width:100%;aspect-ratio:63/88;object-fit:contain;background:#07090e;border-radius:12px;border:2px solid var(--cyan);" />` : `<div style="width:200px;aspect-ratio:63/88;background:#07090e;border-radius:12px;border:2px dashed #475569;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:12.5px;text-align:center;padding:12px;">尚未載入圖片</div>`}
-          <div style="flex:1 1 220px;font-size:13.5px;color:#e2e8f0;line-height:1.65;">${esc(desc)}</div>
+          <div style="width:240px;max-width:100%;aspect-ratio:63/88;background:#07090e;border-radius:12px;border:2px solid var(--cyan);overflow:hidden;flex-shrink:0;">
+            <div class="art-slot-media" data-art-key="${artKey}" data-art-alt="${esc(name)}">
+              ${art ? `<img src="${art}" alt="${esc(name)}" />` : `<div style="color:#64748b;font-size:12.5px;text-align:center;padding:12px;"><div>尚未載入圖片</div><div class="art-status-text" data-sheet-status="${ART_KEY_TO_SHEET_ID[artKey] || ''}" style="margin-top:6px;">${getSheetStatusLabel(ART_KEY_TO_SHEET_ID[artKey])}</div></div>`}
+            </div>
+          </div>
+          <div style="flex:1 1 220px;font-size:13.5px;color:#e2e8f0;line-height:1.65;white-space:pre-line;">${esc(desc)}</div>
         </div>
       </div></div>`;
     };
@@ -2338,6 +2427,13 @@
       const it = ITEM_REGISTRY[id];
       if (!it) return;
       window.zoomCard(it.name, it.art, it.desc, ev);
+    };
+    window.zoomClass = (classId, ev) => {
+      if (ev) ev.stopPropagation();
+      const cls = CLASS_REGISTRY[classId];
+      if (!cls) return;
+      const desc = `【常駐能力】${cls.passiveTitle}\n${cls.passiveText}\n\n【雙面能力（正面）】${cls.flipFrontTitle}\n${cls.flipFrontText}\n\n【雙面能力（反面）】${cls.flipBackTitle}\n${cls.flipBackText}`;
+      window.zoomCard(cls.name, cls.passiveArtKey, desc, ev);
     };
 
     window.openTuneModal = () => {
@@ -2499,11 +2595,7 @@
     function renderTopBar() {
       const stages = ['Lv.0', 'Lv.I', 'Lv.II', 'Lv.III', '機械領主'];
       const p = state.player;
-      const assetPill = ASSETS.status === 'loaded'
-        ? `<span class="pill pill-emerald">貼圖: 已載入 ${ASSETS.loadedSheets}/${ASSETS.totalSheets}</span>`
-        : ASSETS.status === 'loading'
-          ? `<span class="pill pill-cyan">貼圖: 載入中</span>`
-          : `<span class="pill pill-warn">貼圖: 未偵測到 img.zip</span>`;
+
       return `
         <header class="topbar">
           <div class="topbar-group">
@@ -2517,12 +2609,7 @@
               <button onclick="openPileModal('deck')" class="pill pill-cyan">${ICO.deck} 牌庫 ${p.deck.length}</button>
               <button onclick="openPileModal('discard')" class="pill">${ICO.deck} 棄牌堆 ${p.discard.length}</button>
             ` : ''}
-            ${assetPill}
-            <label class="btn btn-xs" style="cursor:pointer;">
-              手動選取 img.zip
-              <input type="file" accept=".zip" style="display:none;" onchange="handleManualZip(this.files[0])" />
-            </label>
-            ${ASSETS.rawZipBuffer ? `<button onclick="openTuneModal()" class="btn btn-xs">微調貼圖</button>` : ''}
+            <span id="asset-controls-slot" style="display:inline-flex;flex-wrap:wrap;align-items:center;gap:6px;">${renderAssetControlsHTML()}</span>
             <button onclick="openRulesModal(state.rulesTab)" class="btn btn-sm btn-cyan">規則</button>
             <button onclick="state.muted=!state.muted;SFX.muted=state.muted;render();" class="btn btn-xs">${state.muted ? ICO.soundOff : ICO.soundOn}</button>
             ${state.screen !== 'landing' ? `<button onclick="state.screen='landing';state.dock=null;render();" class="btn btn-xs">返回標題</button>` : ''}
@@ -2553,8 +2640,11 @@
                 return `
                   <div class="role-card" style="border-color:${cls.themeColor}88;">
                     <div class="role-card-top">
-                      <div class="role-passive-art" style="border-color:${cls.accentColor}88;">
-                        ${art ? `<img src="${art}" alt="${cls.name}" />` : `<div style="padding:8px;text-align:center;font-size:13px;font-weight:900;color:${cls.accentColor};">${cls.name}</div>`}
+                      <div class="role-passive-art" style="border-color:${cls.accentColor}88;" title="點擊放大檢視" onclick="zoomClass('${cls.id}', event)">
+                        <span class="zoom-btn" onclick="zoomClass('${cls.id}', event)">放大</span>
+                        <div class="art-slot-media" data-art-key="${cls.passiveArtKey}" data-art-alt="${esc(cls.name)}">
+                          ${art ? `<img src="${art}" alt="${esc(cls.name)}" />` : `<div style="padding:6px;text-align:center;"><div style="font-size:13px;font-weight:900;color:${cls.accentColor};">${cls.name}</div><div class="art-status-text" data-sheet-status="${ART_KEY_TO_SHEET_ID[cls.passiveArtKey] || ''}">${getSheetStatusLabel(ART_KEY_TO_SHEET_ID[cls.passiveArtKey])}</div></div>`}
+                        </div>
                       </div>
                       <div style="flex:1;min-width:0;">
                         <div class="role-name" style="color:${cls.themeColor};">${cls.name}</div>
@@ -2607,21 +2697,24 @@
               </div>
               <span class="zoom-btn" onclick="zoomCard('${esc(dName)}', '${c.art}', '${esc(desc)}', event)">放大</span>
             </div>
-            ${art ? `<img src="${art}" alt="${esc(dName)}" />` : `
-              <div class="pcard-fallback-body">
-                <div class="pcard-icons">
-                  ${c.effects.filter(e => ['dmg','shield','dodge','shuriken','draw','addRow'].includes(e.t)).map(e => {
-                    const bonus = cls.getCardIconBonus ? cls.getCardIconBonus(ctx, e) : 0;
-                    if (e.t === 'dmg') return `<span class="ico-badge ${bonus ? 'boosted' : ''}">${ICO.dmg}${e.v + bonus}</span>`;
-                    if (e.t === 'shield') return `<span class="ico-badge">${ICO.shield}${e.v}</span>`;
-                    if (e.t === 'dodge') return `<span class="ico-badge">${ICO.dodge}${e.v}</span>`;
-                    if (e.t === 'shuriken') return `<span class="ico-badge">${ICO.shuriken}${e.v}</span>`;
-                    if (e.t === 'draw') return `<span class="ico-badge">${ICO.draw}${e.v}</span>`;
-                    return `<span class="ico-badge">${ICO.row}+${e.v}</span>`;
-                  }).join('')}
-                </div>
-              </div>
-            `}
+            <span class="art-slot-media" data-art-key="${c.art}" data-art-alt="${esc(dName)}">
+              ${art ? `<img src="${art}" alt="${esc(dName)}" />` : `
+                <span class="pcard-fallback-body">
+                  <span class="pcard-icons">
+                    ${c.effects.filter(e => ['dmg','shield','dodge','shuriken','draw','addRow'].includes(e.t)).map(e => {
+                      const bonus = cls.getCardIconBonus ? cls.getCardIconBonus(ctx, e) : 0;
+                      if (e.t === 'dmg') return `<span class="ico-badge ${bonus ? 'boosted' : ''}">${ICO.dmg}${e.v + bonus}</span>`;
+                      if (e.t === 'shield') return `<span class="ico-badge">${ICO.shield}${e.v}</span>`;
+                      if (e.t === 'dodge') return `<span class="ico-badge">${ICO.dodge}${e.v}</span>`;
+                      if (e.t === 'shuriken') return `<span class="ico-badge">${ICO.shuriken}${e.v}</span>`;
+                      if (e.t === 'draw') return `<span class="ico-badge">${ICO.draw}${e.v}</span>`;
+                      return `<span class="ico-badge">${ICO.row}+${e.v}</span>`;
+                    }).join('')}
+                  </span>
+                  <span class="art-status-text" data-sheet-status="${ART_KEY_TO_SHEET_ID[c.art] || ''}">${getSheetStatusLabel(ART_KEY_TO_SHEET_ID[c.art])}</span>
+                </span>
+              `}
+            </span>
           </div>
           <div class="pcard-caption">
             <div class="pcard-cap-name">${esc(dName)}</div>
@@ -2655,7 +2748,9 @@
                 <div class="enemy-top">
                   <div style="display:flex;gap:10px;align-items:center;">
                     <div class="card-thumb" onclick="zoomCard('${esc(e.codeName)}','${e.key}','${esc(e.isBoss ? e.passiveText : `HP ${e.maxHp} / 沙漏 ${e.charge}`)}',event)">
-                      ${enemyArt ? `<img src="${enemyArt}" />` : backArt ? `<img src="${backArt}" />` : (e.isBoss ? FALLBACK_BACK_SVG.boss : FALLBACK_BACK_SVG.enemy)}
+                      <span class="art-slot-media" data-art-key="${e.key}" data-art-fallback-key="${e.backKey || ''}" data-art-alt="${esc(e.codeName)}" data-art-loaded="${enemyArt ? 'front' : ''}">
+                        ${enemyArt ? `<img src="${enemyArt}" alt="${esc(e.codeName)}" />` : backArt ? `<img src="${backArt}" alt="${esc(e.codeName)}" />` : `${e.isBoss ? FALLBACK_BACK_SVG.boss : FALLBACK_BACK_SVG.enemy}<span class="art-status-overlay" data-sheet-status="${ART_KEY_TO_SHEET_ID[e.key] || ''}">${getSheetStatusLabel(ART_KEY_TO_SHEET_ID[e.key])}</span>`}
+                      </span>
                     </div>
                     <div>
                       <div class="enemy-sub">${state.dock ? '請對照敵人狀態做下方決策' : isDying ? '瀕死・可繼續追擊累積 O.K.' : e.isBoss ? '機械領主' : '敵人目標'}</div>
@@ -2720,7 +2815,9 @@
                     return `
                       <div class="boss-act-card ${state.shatterAnim ? 'shatter-flash' : ''}">
                         <div class="card-thumb" style="width:54px;" onclick="zoomCard('${esc(a.name)}','${a.key}','${esc(a.desc || `沙漏 ${a.charge}`)}',event)">
-                          ${aa ? `<img src="${aa}"/>` : FALLBACK_BACK_SVG.boss}
+                          <span class="art-slot-media" data-art-key="${a.key}" data-art-alt="${esc(a.name)}">
+                            ${aa ? `<img src="${aa}" alt="${esc(a.name)}" />` : `${FALLBACK_BACK_SVG.boss}<span class="art-status-overlay" data-sheet-status="${ART_KEY_TO_SHEET_ID[a.key] || ''}">${getSheetStatusLabel(ART_KEY_TO_SHEET_ID[a.key])}</span>`}
+                          </span>
                         </div>
                         <div style="flex:1;min-width:0;">
                           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
@@ -2747,7 +2844,9 @@
               <div class="class-panel" style="border-color:${cls.themeColor}88;">
                 <div class="class-panel-top">
                   <div class="class-thumb">
-                    ${passiveArt ? `<img src="${passiveArt}" />` : `<span style="font-size:10.5px;font-weight:900;color:${cls.accentColor};">${cls.name}</span>`}
+                    <span class="art-slot-media" data-art-key="${cls.passiveArtKey}" data-art-alt="${esc(cls.name)}">
+                      ${passiveArt ? `<img src="${passiveArt}" alt="${esc(cls.name)}" />` : `<span style="font-size:10.5px;font-weight:900;color:${cls.accentColor};">${cls.name}</span>`}
+                    </span>
                   </div>
                   <div class="class-text-box">
                     <div style="font-weight:900;color:${cls.themeColor};font-size:13px;">${cls.name}（常駐）</div>
@@ -2783,7 +2882,7 @@
                     const noCoin = it.id === 'support' && state.coins < 1;
                     return `<div class="held-item-card" style="align-items:stretch;padding:5px 7px 5px 5px;">
                       <button type="button" onclick="useItem('${it.uid}')" ${locked || noCoin ? 'disabled' : ''} style="display:flex;align-items:center;gap:7px;text-align:left;flex:1;min-width:0;">
-                        <span class="held-item-thumb">${iart ? `<img src="${iart}" />` : '<span style="font-size:9px;color:#94a3b8;">道具</span>'}</span>
+                        <span class="held-item-thumb"><span class="art-slot-media" data-art-key="${it.art}" data-art-alt="${esc(it.name)}">${iart ? `<img src="${iart}" alt="${esc(it.name)}" />` : '<span style="font-size:9px;color:#94a3b8;">道具</span>'}</span></span>
                         <span class="held-item-info">
                           <span class="held-item-name">${it.name}${noCoin ? '（需 1 金幣）' : ''}</span>
                           <span class="held-item-desc">${it.desc}</span>
@@ -2893,7 +2992,9 @@
                 return `
                   <div class="shop-card">
                     <div class="shop-card-art" style="cursor:pointer;" title="點擊放大圖片" onclick="zoomItem('${id}', event)">
-                      ${art ? `<img src="${art}" />` : FALLBACK_BACK_SVG.item}
+                      <span class="art-slot-media" data-art-key="${it.art}" data-art-alt="${esc(it.name)}">
+                        ${art ? `<img src="${art}" alt="${esc(it.name)}" />` : `${FALLBACK_BACK_SVG.item}<span class="art-status-overlay" data-sheet-status="items">${getSheetStatusLabel('items')}</span>`}
+                      </span>
                     </div>
                     <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;">
                       <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -2951,7 +3052,7 @@
     }
 
     render();
-    autoLoadImgZip();
+    startBackgroundImgLoad();
   </script>
 </body>
 </html>
