@@ -56,6 +56,30 @@
     button:active:not(:disabled) { transform: scale(0.97); }
     .svg-ico { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; vertical-align: middle; }
 
+    /* Loading Overlay */
+    #zip-loading {
+      position: fixed; inset: 0; z-index: 120;
+      background: rgba(7, 9, 14, 0.94);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+      transition: opacity 0.3s ease;
+    }
+    #zip-loading.hide { opacity: 0; pointer-events: none; }
+    .zip-load-card {
+      width: 100%; max-width: 440px;
+      background: var(--panel); border: 1.5px solid rgba(0, 229, 255, 0.55);
+      border-radius: 16px; padding: 22px; text-align: center;
+      box-shadow: 0 0 38px rgba(0, 229, 255, 0.2);
+    }
+    .zip-progress-track {
+      height: 10px; border-radius: 99px;
+      background: rgba(255,255,255,0.08); overflow: hidden; margin: 12px 0 6px;
+    }
+    .zip-progress-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--magenta), var(--cyan));
+      transition: width 0.16s ease;
+    }
+
     /* Buttons & Pills */
     .btn {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -67,7 +91,6 @@
     .btn-xs { padding: 3px 8px; font-size: 11px; border-radius: 7px; }
     .btn-cyan { background: linear-gradient(135deg, #0891b2, #0e7490); border-color: var(--cyan); color: #ecfeff; }
     .btn-gold { background: linear-gradient(135deg, #eab308, #ca8a04); border-color: #fef08a; color: #0f172a; }
-    .btn-warn { background: linear-gradient(135deg, #d97706, #b45309); border-color: #fdba74; color: #fff7ed; }
     .btn-magenta { background: linear-gradient(135deg, #db2777, #9f1239); border-color: var(--magenta); color: #fff; }
     .btn-danger { background: linear-gradient(135deg, #dc2626, #991b1b); border-color: #fca5a5; color: #fff; }
     .btn-end {
@@ -109,7 +132,6 @@
       position: sticky; top: 0; z-index: 30;
     }
     .topbar-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-    .asset-controls-slot { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
     .brand {
       font-size: 19px; font-weight: 900; letter-spacing: 0.08em;
       background: linear-gradient(90deg, var(--magenta), var(--cyan));
@@ -122,12 +144,6 @@
     }
     .stage-pill.active { border-color: var(--cyan); color: #ecfeff; background: rgba(8,145,178,0.42); }
     .stage-pill.done { color: var(--emerald); border-color: rgba(52,211,153,0.45); text-decoration: line-through; opacity: 0.72; }
-
-    /* Art status micro label */
-    .art-muted-hint {
-      font-size: 9.5px; color: #64748b; text-align: center; line-height: 1.25;
-      margin-top: 3px; font-weight: 700;
-    }
 
     /* Landing / Title Screen */
     .landing {
@@ -165,20 +181,8 @@
       width: 96px; aspect-ratio: 63 / 88; border-radius: 10px; overflow: hidden;
       border: 1.5px solid rgba(255,255,255,0.25); background: #07090e; flex-shrink: 0;
       display: flex; align-items: center; justify-content: center;
-      position: relative; cursor: pointer;
-      transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
     }
-    .role-passive-art:hover {
-      border-color: var(--cyan) !important;
-      box-shadow: 0 0 16px rgba(0, 229, 255, 0.48);
-      transform: translateY(-2px);
-    }
-    .role-passive-art .role-zoom-pos { position: absolute; top: 4px; right: 4px; z-index: 4; }
-    .role-passive-art-slot {
-      width: 100%; height: 100%;
-      display: flex; align-items: center; justify-content: center;
-    }
-    .role-passive-art-slot img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .role-passive-art img { width: 100%; height: 100%; object-fit: contain; display: block; }
     .role-name { font-size: 22px; font-weight: 900; margin-bottom: 4px; }
     .role-ability-block {
       background: rgba(7, 9, 14, 0.72); border: 1px solid rgba(148,163,184,0.2);
@@ -324,7 +328,7 @@
       background: #141c2c; border: 1.5px solid rgba(148,163,184,0.4);
       max-width: 280px;
     }
-    .held-item-card:hover:not(:disabled) { border-color: var(--gold); background: #1c263b; }
+    .held-item-card:has(> button:first-child:not(:disabled)):hover { border-color: var(--gold); background: #1c263b; }
     .held-item-thumb {
       width: 34px; aspect-ratio: 63 / 88; border-radius: 5px; overflow: hidden;
       background: #07090e; border: 1px solid rgba(255,255,255,0.2); flex-shrink: 0;
@@ -361,7 +365,6 @@
 
     .pcard {
       position: relative; border-radius: 12px; overflow: hidden;
-      width: 100%; height: 100%;
       display: flex; flex-direction: column; justify-content: space-between;
       text-align: left; background: #0b0f18; border: 2px solid #475569; padding: 0;
     }
@@ -378,15 +381,11 @@
     }
     .pcard.first-glow { border-color: #fde047 !important; box-shadow: 0 0 16px rgba(245,185,66,0.72); }
     .pcard-art-frame {
-      position: relative; width: 100%; aspect-ratio: 63 / 88; flex-shrink: 0;
+      position: relative; width: 100%; aspect-ratio: 63 / 88;
       background: #07090e; display: flex; flex-direction: column; align-items: center; justify-content: center;
       overflow: hidden;
     }
-    .pcard-art-slot {
-      width: 100%; height: 100%;
-      display: flex; align-items: center; justify-content: center;
-    }
-    .pcard-art-slot img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .pcard-art-frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
     .pcard-top-badges {
       position: absolute; top: 4px; left: 4px; right: 4px;
       display: flex; align-items: center; justify-content: space-between; gap: 3px; z-index: 4;
@@ -406,13 +405,12 @@
     .pcard-caption {
       padding: 6px 7px; border-top: 1px solid rgba(148,163,184,0.2);
       background: rgba(7,9,14,0.92); display: flex; flex-direction: column; gap: 3px;
-      flex: 1 0 auto; min-height: 74px;
     }
     .pcard.is-finisher .pcard-caption { background: rgba(45, 10, 26, 0.94); border-top-color: rgba(255,42,109,0.5); }
     .pcard-cap-name { font-size: 12px; font-weight: 900; color: #f8fafc; line-height: 1.25; }
     .pcard.is-finisher .pcard-cap-name { color: #fda4af; }
     .pcard-cap-desc { font-size: 10px; color: #cbd5e1; line-height: 1.3; }
-    .pcard-cap-preview { font-size: 10px; font-weight: 800; color: var(--cyan); margin-top: auto; }
+    .pcard-cap-preview { font-size: 10px; font-weight: 800; color: var(--cyan); }
     .pcard-fallback-body {
       padding: 24px 8px 8px; width: 100%; height: 100%;
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center;
@@ -476,8 +474,7 @@
       background: linear-gradient(90deg, rgba(0,229,255,0.16), rgba(14,19,29,0.96), rgba(255,42,109,0.16));
       border: 1.5px solid rgba(0,229,255,0.5);
     }
-    .supply-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; align-items: stretch; }
-    .supply-grid > div { display: flex; height: 100%; cursor: pointer; }
+    .supply-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
     .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
     .shop-card {
       display: flex; gap: 10px; align-items: flex-start;
@@ -491,20 +488,6 @@
     }
     .shop-card-art img { width: 100%; height: 100%; object-fit: contain; display: block; }
     .selected-glow { outline: 3px solid #fde047; box-shadow: 0 0 18px rgba(245,185,66,0.55); border-radius: 12px; }
-
-    /* Support item modal & Zoom art frames */
-    .support-item-art {
-      width: 100%; aspect-ratio: 63 / 88; background: #07090e; border-radius: 7px;
-      overflow: hidden; margin-bottom: 4px;
-      display: flex; align-items: center; justify-content: center;
-    }
-    .support-item-art img { width: 100%; height: 100%; object-fit: contain; display: block; }
-    .zoom-art-frame {
-      width: 240px; aspect-ratio: 63 / 88; background: #07090e; border-radius: 12px;
-      border: 2px solid var(--cyan); overflow: hidden;
-      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-    }
-    .zoom-art-frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
 
     .end-wrap { flex: 1; display: flex; align-items: center; justify-content: center; padding: 22px 14px; }
     .end-card {
@@ -558,6 +541,9 @@
     .slider-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px; margin: 8px 0; }
     .slider-row input[type=range] { flex: 1; accent-color: var(--cyan); }
 
+    /* Zoom Overlay */
+    #zoom-root .modal-backdrop { z-index: 90; }
+
     /* FX */
     #fx-root { position: fixed; inset: 0; pointer-events: none; z-index: 80; overflow: hidden; }
     .float-fx {
@@ -581,9 +567,18 @@
   </style>
 </head>
 <body>
+  <div id="zip-loading">
+    <div class="zip-load-card">
+      <div style="font-size:17px;font-weight:900;color:var(--cyan);">《最後之血》Last Blood</div>
+      <div id="zip-load-text" style="font-size:12.5px;color:#cbd5e1;margin-top:8px;">貼圖: 載入中… 0/16</div>
+      <div class="zip-progress-track"><div id="zip-load-bar" class="zip-progress-fill"></div></div>
+      <div style="font-size:11px;color:#64748b;">純 JS 解壓縮・自動偵測外圍白邊與細白分隔線</div>
+    </div>
+  </div>
   <div id="app" style="flex:1;display:flex;flex-direction:column;min-height:100vh;"></div>
   <div id="dock-root"></div>
   <div id="modal-root"></div>
+  <div id="zoom-root"></div>
   <div id="fx-root"></div>
 
   <script>
@@ -702,81 +697,122 @@
     }
 
     /* =====================================================================
-     * (2) IMG_FOLDER_LOADER (Async ./img/ Folder Fetch + Priority Queue + Retry)
+     * (2) IMG_ZIP_LOADER (Pure JS ZIP Parser + Hard-coded White-Margin Auto-Crop)
      * ===================================================================== */
-    const IMG_SHEET_SPECS = [
-      // Priority 1: Core visible sheets
-      { id: 'player_back',    priority: 1, suffix: '角色/玩家牌背-01.jpg',             cols: 3, rows: 3, cells: [{ idx: 0, key: 'playerBack' }] },
-      { id: 'ninja_basic',    priority: 1, suffix: '角色/忍者/基本牌-01.jpg',           cols: 3, rows: 3, cells: [
+    const ZIP_SHEET_SPECS = [
+      { id: 'player_back',    suffix: '角色/玩家牌背-01.jpg',             cols: 3, rows: 3, cells: [{ idx: 0, key: 'playerBack' }] },
+      { id: 'ninja_basic',    suffix: '角色/忍者/基本牌-01.jpg',           cols: 3, rows: 3, cells: [
         { idx: 0, key: 'ninja_passive' }, { idx: 1, key: 'ninja_flip_front' }, { idx: 2, key: 'ninja_flip_back' },
         { idx: 3, key: 'ninja_b3' }, { idx: 4, key: 'ninja_b4' }, { idx: 5, key: 'ninja_b5' },
         { idx: 6, key: 'ninja_b6' }, { idx: 7, key: 'ninja_b7' }, { idx: 8, key: 'ninja_b8' },
       ]},
-      { id: 'samurai_basic',  priority: 1, suffix: '角色/武士/基本牌-01.jpg',           cols: 3, rows: 3, cells: [
+      { id: 'ninja_r1',       suffix: '角色/忍者/獎勵牌-01.jpg',           cols: 3, rows: 3, cells: Array.from({ length: 9 }, (_, idx) => ({ idx, key: `ninja_r1_${idx}` })) },
+      { id: 'ninja_r2',       suffix: '角色/忍者/獎勵牌-02.jpg',           cols: 3, rows: 3, cells: Array.from({ length: 9 }, (_, idx) => ({ idx, key: `ninja_r2_${idx}` })) },
+      { id: 'samurai_basic',  suffix: '角色/武士/基本牌-01.jpg',           cols: 3, rows: 3, cells: [
         { idx: 0, key: 'samurai_passive' }, { idx: 1, key: 'samurai_flip_front' }, { idx: 2, key: 'samurai_flip_back' },
         { idx: 3, key: 'samurai_b3' }, { idx: 4, key: 'samurai_b4' }, { idx: 5, key: 'samurai_b5' },
         { idx: 6, key: 'samurai_b6' }, { idx: 7, key: 'samurai_b7' }, { idx: 8, key: 'samurai_b8' },
       ]},
-      { id: 'items',          priority: 1, suffix: '道具/道具-01.jpg',                  cols: 6, rows: 3, isItemSheet: true, cells: [] },
-      { id: 'item_back',      priority: 1, suffix: '道具/道具牌背-01.jpg',              cols: 6, rows: 3, cells: [{ idx: 0, key: 'itemBack' }] },
-      { id: 'enemy_back',     priority: 1, suffix: '敵人/敵人牌背-01.jpg',              cols: 3, rows: 3, cells: Array.from({ length: 7 }, (_, idx) => ({ idx, key: `enemy_init_back_${idx}` })) },
-      { id: 'enemy_init',     priority: 1, suffix: '敵人/初始敵人-01.jpg',              cols: 3, rows: 3, cells: Array.from({ length: 7 }, (_, idx) => ({ idx, key: `enemy_init_${idx}` })) },
-      // Priority 2: Reward cards
-      { id: 'ninja_r1',       priority: 2, suffix: '角色/忍者/獎勵牌-01.jpg',           cols: 3, rows: 3, cells: Array.from({ length: 9 }, (_, idx) => ({ idx, key: `ninja_r1_${idx}` })) },
-      { id: 'ninja_r2',       priority: 2, suffix: '角色/忍者/獎勵牌-02.jpg',           cols: 3, rows: 3, cells: Array.from({ length: 9 }, (_, idx) => ({ idx, key: `ninja_r2_${idx}` })) },
-      { id: 'samurai_r1',     priority: 2, suffix: '角色/武士/獎勵牌-01.jpg',           cols: 3, rows: 3, cells: Array.from({ length: 9 }, (_, idx) => ({ idx, key: `samurai_r1_${idx}` })) },
-      { id: 'samurai_r2',     priority: 2, suffix: '角色/武士/獎勵牌-02.jpg',           cols: 3, rows: 3, cells: Array.from({ length: 9 }, (_, idx) => ({ idx, key: `samurai_r2_${idx}` })) },
-      // Priority 3: Bosses & Unlock enemies
-      { id: 'watcher',        priority: 3, suffix: '首領/監視者/監視者-01.jpg',          cols: 3, rows: 3, cells: Array.from({ length: 6 }, (_, idx) => ({ idx, key: `watcher_${idx}` })) },
-      { id: 'watcher_back',   priority: 3, suffix: '首領/監視者/監視者牌背-01.jpg',      cols: 3, rows: 3, cells: [{ idx: 0, key: 'watcherBack' }] },
-      { id: 'enemy_unlock',   priority: 3, suffix: '敵人/擊倒監視者解鎖敵人-01.jpg',     cols: 3, rows: 2, cells: [
+      { id: 'samurai_r1',     suffix: '角色/武士/獎勵牌-01.jpg',           cols: 3, rows: 3, cells: Array.from({ length: 9 }, (_, idx) => ({ idx, key: `samurai_r1_${idx}` })) },
+      { id: 'samurai_r2',     suffix: '角色/武士/獎勵牌-02.jpg',           cols: 3, rows: 3, cells: Array.from({ length: 9 }, (_, idx) => ({ idx, key: `samurai_r2_${idx}` })) },
+      { id: 'items',          suffix: '道具/道具-01.jpg',                  cols: 6, rows: 3, isItemSheet: true, cells: [] },
+      { id: 'item_back',      suffix: '道具/道具牌背-01.jpg',              cols: 6, rows: 3, cells: [{ idx: 0, key: 'itemBack' }] },
+      { id: 'enemy_back',     suffix: '敵人/敵人牌背-01.jpg',              cols: 3, rows: 3, cells: Array.from({ length: 7 }, (_, idx) => ({ idx, key: `enemy_init_back_${idx}` })) },
+      { id: 'enemy_init',     suffix: '敵人/初始敵人-01.jpg',              cols: 3, rows: 3, cells: Array.from({ length: 7 }, (_, idx) => ({ idx, key: `enemy_init_${idx}` })) },
+      { id: 'enemy_unlock',   suffix: '敵人/擊倒監視者解鎖敵人-01.jpg',     cols: 3, rows: 2, cells: [
         { idx: 0, key: 'enemy_unl_0' }, { idx: 1, key: 'enemy_unl_1' }, { idx: 2, key: 'enemy_unl_2' },
         { idx: 3, key: 'enemy_unl_back_0' }, { idx: 4, key: 'enemy_unl_back_1' }, { idx: 5, key: 'enemy_unl_back_2' },
       ]},
-      { id: 'bastion',        priority: 3, suffix: '首領/要塞/要塞-01.jpg',              cols: 3, rows: 3, cells: Array.from({ length: 6 }, (_, idx) => ({ idx, key: `bastion_${idx}` })) },
-      { id: 'bastion_back',   priority: 3, suffix: '首領/要塞/要塞牌背-01.jpg',          cols: 3, rows: 3, cells: [{ idx: 0, key: 'bastionBack' }] },
+      { id: 'watcher',        suffix: '首領/監視者/監視者-01.jpg',          cols: 3, rows: 3, cells: Array.from({ length: 6 }, (_, idx) => ({ idx, key: `watcher_${idx}` })) },
+      { id: 'watcher_back',   suffix: '首領/監視者/監視者牌背-01.jpg',      cols: 3, rows: 3, cells: [{ idx: 0, key: 'watcherBack' }] },
+      { id: 'bastion',        suffix: '首領/要塞/要塞-01.jpg',              cols: 3, rows: 3, cells: Array.from({ length: 6 }, (_, idx) => ({ idx, key: `bastion_${idx}` })) },
+      { id: 'bastion_back',   suffix: '首領/要塞/要塞牌背-01.jpg',          cols: 3, rows: 3, cells: [{ idx: 0, key: 'bastionBack' }] },
     ];
 
-    const sheetUrlFor = (spec) => './img/' + spec.suffix.split('/').map(s => encodeURIComponent(s.normalize('NFC'))).join('/');
-
     const ASSETS = {
+      status: 'loading',
+      loadedSheets: 0,
+      totalSheets: ZIP_SHEET_SPECS.length,
+      errorMsg: '',
       urls: {},
-      blobs: {},
-      sheetState: {},   // id -> 'pending' | 'loading' | 'loaded' | 'failed'
-      sheetErrors: {},  // id -> error message
-      activeWorkers: 0,
-      maxConcurrency: 4,
-      retryingAll: false,
+      rawZipBuffer: null,
       tune: { offsetX: 0, offsetY: 0, gapX: 0, gapY: 0, inset: 0, itemRow: 0 },
       get(key) { return this.urls[key] || null; },
-      get loadedSheets() { return IMG_SHEET_SPECS.filter(s => this.sheetState[s.id] === 'loaded').length; },
-      get failedSheets() { return IMG_SHEET_SPECS.filter(s => this.sheetState[s.id] === 'failed').length; },
-      get loadingSheets() { return IMG_SHEET_SPECS.filter(s => this.sheetState[s.id] === 'loading').length; },
-      get totalSheets() { return IMG_SHEET_SPECS.length; },
-      get hasCachedBlobs() { return Object.keys(this.blobs).length > 0; },
-      initStates() {
-        IMG_SHEET_SPECS.forEach(s => {
-          this.sheetState[s.id] = 'pending';
-          this.sheetErrors[s.id] = '';
-        });
-      },
-      findSpecByKey(key) {
-        if (!key) return null;
-        for (const s of IMG_SHEET_SPECS) {
-          if (s.isItemSheet) {
-            if (key.startsWith('item_') && key !== 'itemBack') return s;
-          } else if (s.cells.some(c => c.key === key)) {
-            return s;
-          }
-        }
-        return null;
-      },
-      isKeyFailed(key) {
-        const spec = this.findSpecByKey(key);
-        return spec ? this.sheetState[spec.id] === 'failed' : false;
+      revokeAll() {
+        Object.values(this.urls).forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} });
+        this.urls = {};
       },
     };
-    ASSETS.initStates();
+
+    function decodeZipName(bytes, gpFlag) {
+      let name = '';
+      if (gpFlag & 0x0800) {
+        name = new TextDecoder('utf-8').decode(bytes);
+      } else {
+        try {
+          name = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+        } catch (e) {
+          try { name = new TextDecoder('big5').decode(bytes); }
+          catch (e2) { name = new TextDecoder('latin1').decode(bytes); }
+        }
+      }
+      return name.replace(/\\/g, '/').replace(/^\.\//, '').normalize('NFC');
+    }
+
+    function parseZipEntries(arrayBuffer) {
+      const view = new DataView(arrayBuffer);
+      const u8 = new Uint8Array(arrayBuffer);
+      const len = arrayBuffer.byteLength;
+      const minEocd = Math.max(0, len - 65557);
+      let eocdOffset = -1;
+      for (let i = len - 22; i >= minEocd; i--) {
+        if (view.getUint32(i, true) === 0x06054b50) { eocdOffset = i; break; }
+      }
+      if (eocdOffset === -1) throw new Error('找不到 ZIP EOCD 標記');
+
+      const totalEntries = view.getUint16(eocdOffset + 10, true);
+      const cdOffset = view.getUint32(eocdOffset + 16, true);
+      const entries = [];
+      let pos = cdOffset;
+
+      for (let i = 0; i < totalEntries; i++) {
+        if (pos + 46 > len || view.getUint32(pos, true) !== 0x02014b50) break;
+        const gpFlag = view.getUint16(pos + 8, true);
+        const method = view.getUint16(pos + 10, true);
+        const compressedSize = view.getUint32(pos + 20, true);
+        const fnLen = view.getUint16(pos + 28, true);
+        const extraLen = view.getUint16(pos + 30, true);
+        const commentLen = view.getUint16(pos + 32, true);
+        const localHeaderOffset = view.getUint32(pos + 42, true);
+        const fnBytes = u8.subarray(pos + 46, pos + 46 + fnLen);
+        const name = decodeZipName(fnBytes, gpFlag);
+        pos += 46 + fnLen + extraLen + commentLen;
+        if (!name || name.endsWith('/') || name.includes('__MACOSX/')) continue;
+        entries.push({ name, method, compressedSize, localHeaderOffset });
+      }
+      return entries;
+    }
+
+    async function extractZipEntryBlob(arrayBuffer, entry) {
+      const view = new DataView(arrayBuffer);
+      const u8 = new Uint8Array(arrayBuffer);
+      const off = entry.localHeaderOffset;
+      if (off + 30 > arrayBuffer.byteLength || view.getUint32(off, true) !== 0x04034b50) {
+        throw new Error(`無效的 Local File Header: ${entry.name}`);
+      }
+      const localFnLen = view.getUint16(off + 26, true);
+      const localExtraLen = view.getUint16(off + 28, true);
+      const dataStart = off + 30 + localFnLen + localExtraLen;
+      const compressed = u8.subarray(dataStart, dataStart + entry.compressedSize);
+      if (entry.method === 0) return new Blob([compressed], { type: 'image/jpeg' });
+      if (entry.method === 8) {
+        if (typeof DecompressionStream === 'undefined') throw new Error('瀏覽器不支援 DecompressionStream');
+        const ds = new DecompressionStream('deflate-raw');
+        const rawBlob = await new Response(new Blob([compressed]).stream().pipeThrough(ds)).blob();
+        return new Blob([rawBlob], { type: 'image/jpeg' });
+      }
+      throw new Error(`不支援的壓縮方式 (${entry.method}): ${entry.name}`);
+    }
 
     function autoCropAndSliceSheet(img, spec) {
       const W = img.naturalWidth, H = img.naturalHeight;
@@ -906,7 +942,6 @@
         : spec.cells;
 
       const { offsetX, offsetY, gapX, gapY, inset } = ASSETS.tune;
-      const updatedKeys = [];
       const promises = cells.map(cell => new Promise(resolve => {
         const r = Math.floor(cell.idx / spec.cols);
         const c = cell.idx % spec.cols;
@@ -920,203 +955,86 @@
         out.width = sw; out.height = sh;
         out.getContext('2d').drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
         out.toBlob(blob => {
-          if (blob) {
-            const newUrl = URL.createObjectURL(blob);
-            const oldUrl = ASSETS.urls[cell.key];
-            ASSETS.urls[cell.key] = newUrl;
-            updatedKeys.push(cell.key);
-            if (oldUrl) setTimeout(() => { try { URL.revokeObjectURL(oldUrl); } catch (e) {} }, 250);
-          }
+          if (blob) ASSETS.urls[cell.key] = URL.createObjectURL(blob);
           resolve();
         }, 'image/jpeg', 0.9);
       }));
-      return Promise.all(promises).then(() => updatedKeys);
+      return Promise.all(promises);
     }
 
-    async function decodeAndSliceBlob(blob, spec) {
-      const url = URL.createObjectURL(blob);
-      try {
-        const img = await new Promise((res, rej) => {
-          const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('圖片解碼失敗')); i.src = url;
-        });
-        return await autoCropAndSliceSheet(img, spec);
-      } finally {
-        URL.revokeObjectURL(url);
-      }
-    }
+    async function loadFromZipArrayBuffer(arrayBuffer) {
+      ASSETS.rawZipBuffer = arrayBuffer;
+      const txtEl = document.getElementById('zip-load-text');
+      const barEl = document.getElementById('zip-load-bar');
+      const entries = parseZipEntries(arrayBuffer);
+      ASSETS.revokeAll();
+      let found = 0, done = 0;
 
-    function renderAssetControlsHTML() {
-      const loaded = ASSETS.loadedSheets;
-      const failed = ASSETS.failedSheets;
-      const loading = ASSETS.loadingSheets;
-      const total = ASSETS.totalSheets;
-
-      let pillHtml = '';
-      if (loading > 0) {
-        pillHtml = `<span class="pill pill-cyan">貼圖: 下載中 ${loaded}/${total}${failed > 0 ? `（失敗 ${failed}）` : ''}</span>`;
-      } else if (loaded === total) {
-        pillHtml = `<span class="pill pill-emerald">貼圖: 已載入 ${loaded}/${total}</span>`;
-      } else if (failed > 0) {
-        pillHtml = `<span class="pill pill-warn">貼圖: ${loaded}/${total}（失敗 ${failed}）</span>`;
-      } else {
-        pillHtml = `<span class="pill pill-cyan">貼圖: 下載中 ${loaded}/${total}</span>`;
-      }
-
-      const retryBtn = (failed > 0 && !ASSETS.retryingAll)
-        ? `<button onclick="retryFailedSheets()" class="btn btn-warn btn-xs">重新接續下載 (${failed})</button>`
-        : '';
-
-      return `
-        ${pillHtml}
-        ${retryBtn}
-        <label class="btn btn-xs" style="cursor:pointer;">
-          手動選取 img 資料夾
-          <input type="file" webkitdirectory multiple accept="image/*" style="display:none;" onchange="handleManualImgFolder(this.files)" />
-        </label>
-        ${ASSETS.hasCachedBlobs ? `<button onclick="openTuneModal()" class="btn btn-xs">微調貼圖</button>` : ''}
-      `;
-    }
-
-    function updateAssetControlsDOM() {
-      const slot = document.getElementById('asset-controls-slot');
-      if (slot) slot.innerHTML = renderAssetControlsHTML();
-    }
-
-    function patchLoadedArt(updatedKeys) {
-      const keySet = new Set(updatedKeys || []);
-      document.querySelectorAll('[data-art-key]').forEach(el => {
-        const key = el.getAttribute('data-art-key');
-        const backKey = el.getAttribute('data-back-key');
-        let url = null;
-        if (key && keySet.has(key) && ASSETS.get(key)) {
-          url = ASSETS.get(key);
-        } else if (backKey && keySet.has(backKey) && !ASSETS.get(key) && ASSETS.get(backKey)) {
-          url = ASSETS.get(backKey);
-        }
-        if (url) {
-          const alt = el.getAttribute('data-art-alt') || '';
-          const existingImg = el.querySelector('img');
-          if (existingImg) {
-            existingImg.src = url;
-          } else {
-            el.innerHTML = `<img src="${url}" alt="${esc(alt)}" style="width:100%;height:100%;object-fit:contain;display:block;" />`;
+      for (const spec of ZIP_SHEET_SPECS) {
+        const matched = entries.find(e => e.name.endsWith(spec.suffix));
+        if (matched) {
+          found++;
+          const blob = await extractZipEntryBlob(arrayBuffer, matched);
+          const url = URL.createObjectURL(blob);
+          try {
+            const img = await new Promise((res, rej) => {
+              const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url;
+            });
+            await autoCropAndSliceSheet(img, spec);
+          } finally {
+            URL.revokeObjectURL(url);
           }
         }
-      });
+        done++;
+        if (txtEl) txtEl.textContent = `貼圖: 載入中… ${done}/${ZIP_SHEET_SPECS.length}`;
+        if (barEl) barEl.style.width = `${Math.round((done / ZIP_SHEET_SPECS.length) * 100)}%`;
+      }
+      ASSETS.loadedSheets = found;
+      ASSETS.status = found > 0 ? 'loaded' : 'missing';
+      ASSETS.errorMsg = found > 0 ? '' : 'img.zip 內未找到符合的圖檔';
     }
 
-    function patchFailedHints() {
-      document.querySelectorAll('.art-muted-hint[data-hint-key]').forEach(el => {
-        const key = el.getAttribute('data-hint-key');
-        if (ASSETS.isKeyFailed(key)) el.textContent = '圖片未載入';
-      });
-    }
-
-    async function fetchOneSheet(spec) {
-      ASSETS.sheetState[spec.id] = 'loading';
-      ASSETS.sheetErrors[spec.id] = '';
-      updateAssetControlsDOM();
-
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 25000);
+    async function autoLoadImgZip() {
+      const overlay = document.getElementById('zip-loading');
       try {
-        const resp = await fetch(sheetUrlFor(spec), { signal: controller.signal });
+        const resp = await fetch('./img.zip');
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-        const blob = await resp.blob();
-        ASSETS.blobs[spec.id] = blob;
-        const updatedKeys = await decodeAndSliceBlob(blob, spec);
-        ASSETS.sheetState[spec.id] = 'loaded';
-        ASSETS.sheetErrors[spec.id] = '';
-        patchLoadedArt(updatedKeys);
+        const buf = await resp.arrayBuffer();
+        await loadFromZipArrayBuffer(buf);
       } catch (err) {
-        ASSETS.sheetState[spec.id] = 'failed';
-        ASSETS.sheetErrors[spec.id] = err && err.name === 'AbortError' ? '下載逾時 (25s)' : (err.message || '載入失敗');
-        patchFailedHints();
+        ASSETS.status = 'missing';
+        ASSETS.loadedSheets = 0;
+        ASSETS.errorMsg = err.message || '無法直接讀取 ./img.zip';
       } finally {
-        clearTimeout(timer);
-        updateAssetControlsDOM();
+        if (overlay) {
+          overlay.classList.add('hide');
+          setTimeout(() => overlay.remove(), 340);
+        }
+        render();
       }
     }
 
-    function runSheetQueue(specs) {
-      if (!specs.length) return;
-      const sorted = [...specs].sort((a, b) => (a.priority || 9) - (b.priority || 9));
-      let cursor = 0;
-      const worker = async () => {
-        ASSETS.activeWorkers++;
-        try {
-          while (cursor < sorted.length) {
-            const spec = sorted[cursor++];
-            if (ASSETS.sheetState[spec.id] === 'loaded' || ASSETS.sheetState[spec.id] === 'loading') continue;
-            await fetchOneSheet(spec);
-          }
-        } finally {
-          ASSETS.activeWorkers--;
-          if (ASSETS.activeWorkers === 0) ASSETS.retryingAll = false;
-          updateAssetControlsDOM();
-        }
-      };
-      const need = Math.min(ASSETS.maxConcurrency - ASSETS.activeWorkers, sorted.length);
-      for (let i = 0; i < Math.max(0, need); i++) worker();
-    }
-
-    function startImgFolderLoad() {
-      const pending = IMG_SHEET_SPECS.filter(s => ASSETS.sheetState[s.id] === 'pending');
-      runSheetQueue(pending);
-    }
-
-    window.retryFailedSheets = () => {
-      const toRetry = IMG_SHEET_SPECS.filter(s => ASSETS.sheetState[s.id] === 'failed' || ASSETS.sheetState[s.id] === 'pending');
-      if (toRetry.length === 0) return;
-      ASSETS.retryingAll = true;
-      toRetry.forEach(s => { if (ASSETS.sheetState[s.id] === 'failed') ASSETS.sheetState[s.id] = 'pending'; });
-      updateAssetControlsDOM();
-      runSheetQueue(toRetry);
-    };
-
-    window.handleManualImgFolder = async (fileList) => {
-      if (!fileList || fileList.length === 0) return;
-      const files = Array.from(fileList).map(f => ({
-        file: f,
-        path: (f.webkitRelativePath || f.name).replace(/\\/g, '/').normalize('NFC'),
-      }));
-      let updatedAll = [];
-      let matchedCount = 0;
-      for (const spec of IMG_SHEET_SPECS) {
-        const target = spec.suffix.normalize('NFC');
-        const hit = files.find(x => x.path.endsWith(target));
-        if (!hit) continue;
-        try {
-          ASSETS.blobs[spec.id] = hit.file;
-          const keys = await decodeAndSliceBlob(hit.file, spec);
-          ASSETS.sheetState[spec.id] = 'loaded';
-          ASSETS.sheetErrors[spec.id] = '';
-          updatedAll = updatedAll.concat(keys);
-          matchedCount++;
-        } catch (err) {
-          ASSETS.sheetState[spec.id] = 'failed';
-          ASSETS.sheetErrors[spec.id] = err.message || '解碼失敗';
-        }
+    window.handleManualZip = async (file) => {
+      if (!file) return;
+      try {
+        const buf = await file.arrayBuffer();
+        await loadFromZipArrayBuffer(buf);
+        spawnFX(`貼圖已載入 ${ASSETS.loadedSheets}/${ASSETS.totalSheets}`, '#00e5ff', 50, 22);
+        render();
+      } catch (e) {
+        ASSETS.status = 'missing';
+        ASSETS.errorMsg = 'ZIP 解析失敗';
+        spawnFX('ZIP 讀取失敗', '#ff2a6d', 50, 28);
+        render();
       }
-      updateAssetControlsDOM();
-      if (updatedAll.length > 0) patchLoadedArt(updatedAll);
-      patchFailedHints();
-      spawnFX(matchedCount > 0 ? `已匯入 ${matchedCount} 張圖表` : '未找到符合路徑的圖檔', matchedCount > 0 ? '#00e5ff' : '#ff2a6d', 50, 22);
     };
 
     window.applyAssetTune = async () => {
-      const loadedSpecs = IMG_SHEET_SPECS.filter(s => ASSETS.blobs[s.id]);
-      if (loadedSpecs.length === 0) { closeModal(); return; }
-      let updatedAll = [];
-      for (const spec of loadedSpecs) {
-        try {
-          const keys = await decodeAndSliceBlob(ASSETS.blobs[spec.id], spec);
-          updatedAll = updatedAll.concat(keys);
-        } catch (e) {}
-      }
+      if (!ASSETS.rawZipBuffer) return;
+      await loadFromZipArrayBuffer(ASSETS.rawZipBuffer);
       closeModal();
-      if (updatedAll.length > 0) patchLoadedArt(updatedAll);
       spawnFX('已重新套用貼圖微調', '#00e5ff', 50, 22);
+      render();
     };
 
     /* =====================================================================
@@ -2081,7 +1999,7 @@
       }
       render(); await sleep(260);
 
-      // (d) Enemy Turn (後充能)
+      // (d) Enemy Turn (后充能)
       let bossActedThisTurn = false;
       if (p.empActive) {
         addLog('【步驟 d・後充能】EMP 生效，略過充能 +1 與行動。', 'good');
@@ -2191,6 +2109,19 @@
       document.getElementById('modal-root').innerHTML = `<div class="modal-backdrop" ${locked ? '' : 'onclick="if(event.target===this)closeModal()"'}><div class="modal-box">${html}</div></div>`;
     }
 
+    function drawOneRewardCard() {
+      const p = state.player;
+      if (p.rewardDeck.length === 0) {
+        if (p.rewardDiscard.length === 0) return { card: null, reshuffled: false };
+        p.rewardDeck = shuffle(p.rewardDiscard.map(c => ({ ...c, fresh: false, retained: false })));
+        p.rewardDiscard = [];
+        SFX.shuffle();
+        addLog(`【獎勵市場】獎勵牌庫已空，已將棄置的市場牌（${p.rewardDeck.length} 張）重洗為新的獎勵牌庫。`, 'good');
+        return { card: p.rewardDeck.pop(), reshuffled: true };
+      }
+      return { card: p.rewardDeck.pop(), reshuffled: false };
+    }
+
     function openKillModal() {
       const e = state.enemy, p = state.player;
       const threshold = e.maxHp + 5;
@@ -2208,10 +2139,16 @@
         addLog(`擊敗 ${e.codeName}，獲得 K.O. ${e.ko}${isOk ? ` ＋ O.K. ${e.ok}` : ''} 金幣。`, 'gold');
         const nextCap = state.stage + 1 === 4 ? 5 : state.stage + 1;
         const revealed = [];
-        for (let i = 0; i < 2; i++) if (p.rewardDeck.length > 0) revealed.push(p.rewardDeck.pop());
+        let reshuffled = false;
+        for (let i = 0; i < 2; i++) {
+          const r = drawOneRewardCard();
+          if (r.reshuffled) reshuffled = true;
+          if (r.card) revealed.push(r.card);
+        }
         state.supply = {
           enemyCode: e.codeName, ko: e.ko, ok: isOk ? e.ok : 0, itemCap: nextCap,
-          revealed, rewardCoinsSpent: 0, selectedIds: [], marketNotice: '',
+          revealed, rewardCoinsSpent: 0, selectedIds: [],
+          marketNotice: reshuffled ? '獎勵牌庫已空，已自動將先前棄置的市場牌重洗為新的獎勵牌庫。' : '',
         };
         state.screen = 'supply'; render();
       };
@@ -2236,13 +2173,14 @@
         <div class="modal-grid">
           ${ITEM_ORDER.map(id => {
             const d = ITEM_REGISTRY[id], art = ASSETS.get(d.art);
-            return `<button onclick="pickSupportItem('${d.id}', ${isEnemyFirstTurn ? 'true' : 'false'})" class="choice-card">
-              <div class="support-item-art" data-art-key="${d.art}" data-art-alt="${esc(d.name)}">
-                ${art ? `<img src="${art}" alt="${esc(d.name)}" />` : FALLBACK_BACK_SVG.item}
+            return `<div class="choice-card" style="cursor:pointer;" onclick="pickSupportItem('${d.id}', ${isEnemyFirstTurn ? 'true' : 'false'})">
+              ${art ? `<div style="width:100%;aspect-ratio:63/88;background:#07090e;border-radius:7px;overflow:hidden;margin-bottom:4px;"><img src="${art}" style="width:100%;height:100%;object-fit:contain;"/></div>` : ''}
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <b style="color:var(--gold);font-size:13.5px;">${d.name}</b>
+                <button type="button" class="zoom-btn" onclick="zoomItem('${d.id}', event)">放大</button>
               </div>
-              <b style="color:var(--gold);font-size:13.5px;">${d.name}</b>
               <div style="font-size:11px;color:#cbd5e1;">${d.desc}</div>
-            </button>`;
+            </div>`;
           }).join('')}
         </div>
       `, true);
@@ -2374,22 +2312,32 @@
       `);
     };
 
+    function closeZoom() {
+      const zr = document.getElementById('zoom-root');
+      if (zr) zr.innerHTML = '';
+    }
+    window.closeZoom = closeZoom;
     window.zoomCard = (name, artKey, desc, ev) => {
       if (ev) ev.stopPropagation();
       const art = ASSETS.get(artKey);
-      const hintTxt = ASSETS.isKeyFailed(artKey) ? '圖片未載入' : '圖片下載中…';
-      showModal(`
+      const zr = document.getElementById('zoom-root');
+      if (!zr) return;
+      zr.innerHTML = `<div class="modal-backdrop" onclick="if(event.target===this)closeZoom()"><div class="modal-box" style="max-width:620px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
           <h3 class="modal-title" style="margin:0;">${esc(name)}</h3>
-          <button onclick="closeModal()" style="font-size:14px;color:#94a3b8;font-weight:800;">關閉</button>
+          <button type="button" onclick="closeZoom()" style="font-size:14px;color:#94a3b8;font-weight:800;">關閉</button>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:center;">
-          <div class="zoom-art-frame" data-art-key="${artKey}" data-art-alt="${esc(name)}">
-            ${art ? `<img src="${art}" alt="${esc(name)}" />` : `<div style="padding:12px;text-align:center;color:#64748b;font-size:12px;font-weight:700;"><div class="art-muted-hint" data-hint-key="${artKey}">${hintTxt}</div></div>`}
-          </div>
-          <div style="flex:1 1 220px;font-size:13.5px;color:#e2e8f0;line-height:1.65;white-space:pre-line;">${esc(desc)}</div>
+          ${art ? `<img src="${art}" style="max-width:260px;width:100%;aspect-ratio:63/88;object-fit:contain;background:#07090e;border-radius:12px;border:2px solid var(--cyan);" />` : `<div style="width:200px;aspect-ratio:63/88;background:#07090e;border-radius:12px;border:2px dashed #475569;display:flex;align-items:center;justify-content:center;color:#64748b;font-size:12.5px;text-align:center;padding:12px;">尚未載入圖片</div>`}
+          <div style="flex:1 1 220px;font-size:13.5px;color:#e2e8f0;line-height:1.65;">${esc(desc)}</div>
         </div>
-      `);
+      </div></div>`;
+    };
+    window.zoomItem = (id, ev) => {
+      if (ev) ev.stopPropagation();
+      const it = ITEM_REGISTRY[id];
+      if (!it) return;
+      window.zoomCard(it.name, it.art, it.desc, ev);
     };
 
     window.openTuneModal = () => {
@@ -2400,7 +2348,7 @@
           <button onclick="closeModal()" style="font-size:14px;color:#94a3b8;font-weight:800;">關閉</button>
         </div>
         <div class="callout">
-          系統已固定內建「外圍白邊自動裁切＋細白分隔線偵測」。此處僅保留邊距／間距／內縮滑桿與道具取樣列切換，套用時將直接以已快取的原始圖片重新裁切（不重新下載）。
+          系統已固定內建「外圍白邊自動裁切＋細白分隔線偵測」。此處僅保留邊距／間距／內縮滑桿與道具取樣列切換。
         </div>
         <div class="slider-row"><span style="width:92px;">水平邊距 X</span><input type="range" min="-20" max="20" value="${t.offsetX}" oninput="ASSETS.tune.offsetX=+this.value;document.getElementById('tv-x').textContent=this.value;"><span id="tv-x" style="width:30px;text-align:right;">${t.offsetX}</span></div>
         <div class="slider-row"><span style="width:92px;">垂直邊距 Y</span><input type="range" min="-20" max="20" value="${t.offsetY}" oninput="ASSETS.tune.offsetY=+this.value;document.getElementById('tv-y').textContent=this.value;"><span id="tv-y" style="width:30px;text-align:right;">${t.offsetY}</span></div>
@@ -2481,12 +2429,12 @@
       } else if (tabIdx === 3) {
         body = `
           <div class="callout">
-            <b>K.O.／O.K. 與獎勵市場：</b>單人模式累計<b>真實傷害（不含藍盾吸收）</b>超過生命值 5 點以上即可獲得 O.K. 金幣。補給階段先翻開 2 張獎勵牌；每花 1 金幣可追加翻開 1 張並增加 1 張可拿額度 N。<b>獎勵牌庫即使已空，仍可花 1 金幣增加可拿額度</b>（直到已可拿光檯面全部牌為止）。
+            <b>K.O.／O.K. 與獎勵市場：</b>單人模式累計<b>真實傷害（不含藍盾吸收）</b>超過生命值 5 點以上即可獲得 O.K. 金幣。補給階段先翻開 2 張獎勵牌；每花 1 金幣可追加翻開 1 張並增加 1 張可拿額度 N。<b>獎勵牌庫抽空時，會自動將先前未買棄置的市場牌重洗為新的獎勵牌庫繼續翻開</b>；若兩者皆空，仍可花 1 金幣增加可拿額度（直到已可拿光檯面全部牌為止）。
           </div>
           <div class="callout">
             <b>開放式道具商店（1 金幣／張）：</b>6 種道具常駐公開陳列，每種庫存 3 張（用完歸還）。持有上限為下一場敵人等級（面對機械領主視為 5 級）。道具不吃武士架式加成。
           </div>
-          <table class="rule-table"><thead><tr><th style="width:90px;">道具</th><th>用途說明</th></tr></thead><tbody>${ITEM_ORDER.map(id => `<tr><td><b>${ITEM_REGISTRY[id].name}</b></td><td>${ITEM_REGISTRY[id].desc}</td></tr>`).join('')}</tbody></table>
+          <table class="rule-table"><thead><tr><th style="width:90px;">道具</th><th>用途說明</th><th style="width:62px;text-align:center;">圖片</th></tr></thead><tbody>${ITEM_ORDER.map(id => `<tr><td><b>${ITEM_REGISTRY[id].name}</b></td><td>${ITEM_REGISTRY[id].desc}</td><td style="text-align:center;"><button type="button" class="zoom-btn" onclick="zoomItem('${id}', event)">放大</button></td></tr>`).join('')}</tbody></table>
         `;
       } else {
         body = `
@@ -2511,13 +2459,17 @@
     window.supplySpendCoin = () => {
       const s = state.supply, p = state.player;
       if (state.coins < 1) return;
-      if (p.rewardDeck.length === 0 && s.rewardCoinsSpent >= s.revealed.length) return;
+      const totalRemaining = p.rewardDeck.length + p.rewardDiscard.length;
+      if (totalRemaining === 0 && s.rewardCoinsSpent >= s.revealed.length) return;
       state.coins -= 1; s.rewardCoinsSpent += 1;
-      if (p.rewardDeck.length > 0) {
-        s.revealed.push(p.rewardDeck.pop());
-        s.marketNotice = '已花 1 金幣翻開 1 張新獎勵牌，並增加 1 張可拿額度。';
+      const { card, reshuffled } = drawOneRewardCard();
+      if (card) {
+        s.revealed.push(card);
+        s.marketNotice = reshuffled
+          ? '獎勵牌庫已空，已將棄置的市場牌重洗為新的獎勵牌庫，並翻開 1 張新獎勵牌、可拿額度 +1。'
+          : '已花 1 金幣翻開 1 張新獎勵牌，並增加 1 張可拿額度。';
       } else {
-        s.marketNotice = '牌庫已空，未翻出新牌，但可拿額度 +1';
+        s.marketNotice = '獎勵牌庫與棄置市場牌皆已空，未翻出新牌，但可拿額度 +1。';
       }
       SFX.coin(); render();
     };
@@ -2547,6 +2499,11 @@
     function renderTopBar() {
       const stages = ['Lv.0', 'Lv.I', 'Lv.II', 'Lv.III', '機械領主'];
       const p = state.player;
+      const assetPill = ASSETS.status === 'loaded'
+        ? `<span class="pill pill-emerald">貼圖: 已載入 ${ASSETS.loadedSheets}/${ASSETS.totalSheets}</span>`
+        : ASSETS.status === 'loading'
+          ? `<span class="pill pill-cyan">貼圖: 載入中</span>`
+          : `<span class="pill pill-warn">貼圖: 未偵測到 img.zip</span>`;
       return `
         <header class="topbar">
           <div class="topbar-group">
@@ -2560,7 +2517,12 @@
               <button onclick="openPileModal('deck')" class="pill pill-cyan">${ICO.deck} 牌庫 ${p.deck.length}</button>
               <button onclick="openPileModal('discard')" class="pill">${ICO.deck} 棄牌堆 ${p.discard.length}</button>
             ` : ''}
-            <span id="asset-controls-slot" class="asset-controls-slot">${renderAssetControlsHTML()}</span>
+            ${assetPill}
+            <label class="btn btn-xs" style="cursor:pointer;">
+              手動選取 img.zip
+              <input type="file" accept=".zip" style="display:none;" onchange="handleManualZip(this.files[0])" />
+            </label>
+            ${ASSETS.rawZipBuffer ? `<button onclick="openTuneModal()" class="btn btn-xs">微調貼圖</button>` : ''}
             <button onclick="openRulesModal(state.rulesTab)" class="btn btn-sm btn-cyan">規則</button>
             <button onclick="state.muted=!state.muted;SFX.muted=state.muted;render();" class="btn btn-xs">${state.muted ? ICO.soundOff : ICO.soundOn}</button>
             ${state.screen !== 'landing' ? `<button onclick="state.screen='landing';state.dock=null;render();" class="btn btn-xs">返回標題</button>` : ''}
@@ -2588,16 +2550,11 @@
             <div class="role-grid">
               ${classes.map(cls => {
                 const art = ASSETS.get(cls.passiveArtKey);
-                const fullDesc = `常駐能力（${cls.passiveTitle}）：${cls.passiveText}\n雙面能力（正面・${cls.flipFrontTitle}）：${cls.flipFrontText}\n雙面能力（反面・${cls.flipBackTitle}）：${cls.flipBackText}`;
-                const hintTxt = ASSETS.isKeyFailed(cls.passiveArtKey) ? '圖片未載入' : '圖片下載中…';
                 return `
                   <div class="role-card" style="border-color:${cls.themeColor}88;">
                     <div class="role-card-top">
-                      <div class="role-passive-art" style="border-color:${cls.accentColor}88;" onclick="zoomCard('${esc(cls.name)}', '${cls.passiveArtKey}', '${esc(fullDesc)}', event)">
-                        <span class="zoom-btn role-zoom-pos" onclick="zoomCard('${esc(cls.name)}', '${cls.passiveArtKey}', '${esc(fullDesc)}', event)">放大</span>
-                        <div class="role-passive-art-slot" data-art-key="${cls.passiveArtKey}" data-art-alt="${esc(cls.name)}">
-                          ${art ? `<img src="${art}" alt="${esc(cls.name)}" />` : `<div style="padding:8px;text-align:center;"><div style="font-size:13px;font-weight:900;color:${cls.accentColor};">${cls.name}</div><div class="art-muted-hint" data-hint-key="${cls.passiveArtKey}">${hintTxt}</div></div>`}
-                        </div>
+                      <div class="role-passive-art" style="border-color:${cls.accentColor}88;">
+                        ${art ? `<img src="${art}" alt="${cls.name}" />` : `<div style="padding:8px;text-align:center;font-size:13px;font-weight:900;color:${cls.accentColor};">${cls.name}</div>`}
                       </div>
                       <div style="flex:1;min-width:0;">
                         <div class="role-name" style="color:${cls.themeColor};">${cls.name}</div>
@@ -2639,7 +2596,6 @@
       const desc = formatCardDesc(c);
       const locked = state.busy || !!state.dock;
       const dName = cardDisplayName(c);
-      const hintTxt = ASSETS.isKeyFailed(c.art) ? '圖片未載入' : '圖片下載中…';
 
       return `
         <button ${isPlayable ? `onclick="playCard('${c.uid}')" ${locked ? 'disabled' : ''}` : ''} class="pcard ${c.finisher ? 'is-finisher' : ''} ${c.fresh ? 'fresh' : ''} ${highlight ? 'first-glow' : ''}">
@@ -2651,24 +2607,21 @@
               </div>
               <span class="zoom-btn" onclick="zoomCard('${esc(dName)}', '${c.art}', '${esc(desc)}', event)">放大</span>
             </div>
-            <div class="pcard-art-slot" data-art-key="${c.art}" data-art-alt="${esc(dName)}">
-              ${art ? `<img src="${art}" alt="${esc(dName)}" />` : `
-                <div class="pcard-fallback-body">
-                  <div class="pcard-icons">
-                    ${c.effects.filter(e => ['dmg','shield','dodge','shuriken','draw','addRow'].includes(e.t)).map(e => {
-                      const bonus = cls.getCardIconBonus ? cls.getCardIconBonus(ctx, e) : 0;
-                      if (e.t === 'dmg') return `<span class="ico-badge ${bonus ? 'boosted' : ''}">${ICO.dmg}${e.v + bonus}</span>`;
-                      if (e.t === 'shield') return `<span class="ico-badge">${ICO.shield}${e.v}</span>`;
-                      if (e.t === 'dodge') return `<span class="ico-badge">${ICO.dodge}${e.v}</span>`;
-                      if (e.t === 'shuriken') return `<span class="ico-badge">${ICO.shuriken}${e.v}</span>`;
-                      if (e.t === 'draw') return `<span class="ico-badge">${ICO.draw}${e.v}</span>`;
-                      return `<span class="ico-badge">${ICO.row}+${e.v}</span>`;
-                    }).join('')}
-                  </div>
-                  <div class="art-muted-hint" data-hint-key="${c.art}">${hintTxt}</div>
+            ${art ? `<img src="${art}" alt="${esc(dName)}" />` : `
+              <div class="pcard-fallback-body">
+                <div class="pcard-icons">
+                  ${c.effects.filter(e => ['dmg','shield','dodge','shuriken','draw','addRow'].includes(e.t)).map(e => {
+                    const bonus = cls.getCardIconBonus ? cls.getCardIconBonus(ctx, e) : 0;
+                    if (e.t === 'dmg') return `<span class="ico-badge ${bonus ? 'boosted' : ''}">${ICO.dmg}${e.v + bonus}</span>`;
+                    if (e.t === 'shield') return `<span class="ico-badge">${ICO.shield}${e.v}</span>`;
+                    if (e.t === 'dodge') return `<span class="ico-badge">${ICO.dodge}${e.v}</span>`;
+                    if (e.t === 'shuriken') return `<span class="ico-badge">${ICO.shuriken}${e.v}</span>`;
+                    if (e.t === 'draw') return `<span class="ico-badge">${ICO.draw}${e.v}</span>`;
+                    return `<span class="ico-badge">${ICO.row}+${e.v}</span>`;
+                  }).join('')}
                 </div>
-              `}
-            </div>
+              </div>
+            `}
           </div>
           <div class="pcard-caption">
             <div class="pcard-cap-name">${esc(dName)}</div>
@@ -2701,8 +2654,8 @@
               <div id="enemy-card-el" class="enemy-card ${e.isBoss ? 'boss' : ''} ${isDying ? 'dying' : ''} ${state.dock ? 'inspect-focus' : ''}">
                 <div class="enemy-top">
                   <div style="display:flex;gap:10px;align-items:center;">
-                    <div class="card-thumb" data-art-key="${e.key}" data-back-key="${e.backKey}" data-art-alt="${esc(e.codeName)}" onclick="zoomCard('${esc(e.codeName)}','${e.key}','${esc(e.isBoss ? e.passiveText : `HP ${e.maxHp} / 沙漏 ${e.charge}`)}',event)">
-                      ${enemyArt ? `<img src="${enemyArt}" alt="${esc(e.codeName)}" />` : backArt ? `<img src="${backArt}" alt="${esc(e.codeName)}" />` : (e.isBoss ? FALLBACK_BACK_SVG.boss : FALLBACK_BACK_SVG.enemy)}
+                    <div class="card-thumb" onclick="zoomCard('${esc(e.codeName)}','${e.key}','${esc(e.isBoss ? e.passiveText : `HP ${e.maxHp} / 沙漏 ${e.charge}`)}',event)">
+                      ${enemyArt ? `<img src="${enemyArt}" />` : backArt ? `<img src="${backArt}" />` : (e.isBoss ? FALLBACK_BACK_SVG.boss : FALLBACK_BACK_SVG.enemy)}
                     </div>
                     <div>
                       <div class="enemy-sub">${state.dock ? '請對照敵人狀態做下方決策' : isDying ? '瀕死・可繼續追擊累積 O.K.' : e.isBoss ? '機械領主' : '敵人目標'}</div>
@@ -2766,8 +2719,8 @@
                     const aa = ASSETS.get(a.key);
                     return `
                       <div class="boss-act-card ${state.shatterAnim ? 'shatter-flash' : ''}">
-                        <div class="card-thumb" style="width:54px;" data-art-key="${a.key}" data-art-alt="${esc(a.name)}" onclick="zoomCard('${esc(a.name)}','${a.key}','${esc(a.desc || `沙漏 ${a.charge}`)}',event)">
-                          ${aa ? `<img src="${aa}" alt="${esc(a.name)}"/>` : FALLBACK_BACK_SVG.boss}
+                        <div class="card-thumb" style="width:54px;" onclick="zoomCard('${esc(a.name)}','${a.key}','${esc(a.desc || `沙漏 ${a.charge}`)}',event)">
+                          ${aa ? `<img src="${aa}"/>` : FALLBACK_BACK_SVG.boss}
                         </div>
                         <div style="flex:1;min-width:0;">
                           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
@@ -2793,8 +2746,8 @@
             <section class="tactical-grid">
               <div class="class-panel" style="border-color:${cls.themeColor}88;">
                 <div class="class-panel-top">
-                  <div class="class-thumb" data-art-key="${cls.passiveArtKey}" data-art-alt="${esc(cls.name)}">
-                    ${passiveArt ? `<img src="${passiveArt}" alt="${esc(cls.name)}" />` : `<span style="font-size:10.5px;font-weight:900;color:${cls.accentColor};">${cls.name}</span>`}
+                  <div class="class-thumb">
+                    ${passiveArt ? `<img src="${passiveArt}" />` : `<span style="font-size:10.5px;font-weight:900;color:${cls.accentColor};">${cls.name}</span>`}
                   </div>
                   <div class="class-text-box">
                     <div style="font-weight:900;color:${cls.themeColor};font-size:13px;">${cls.name}（常駐）</div>
@@ -2828,13 +2781,16 @@
                   ${p.items.length === 0 ? '<span style="font-size:11px;color:#475569;">目前無持有道具</span>' : p.items.map(it => {
                     const iart = ASSETS.get(it.art);
                     const noCoin = it.id === 'support' && state.coins < 1;
-                    return `<button onclick="useItem('${it.uid}')" class="held-item-card" ${locked || noCoin ? 'disabled' : ''}>
-                      <span class="held-item-thumb" data-art-key="${it.art}" data-art-alt="${esc(it.name)}">${iart ? `<img src="${iart}" alt="${esc(it.name)}" />` : '<span style="font-size:9px;color:#94a3b8;">道具</span>'}</span>
-                      <span class="held-item-info">
-                        <span class="held-item-name">${it.name}${noCoin ? '（需 1 金幣）' : ''}</span>
-                        <span class="held-item-desc">${it.desc}</span>
-                      </span>
-                    </button>`;
+                    return `<div class="held-item-card" style="align-items:stretch;padding:5px 7px 5px 5px;">
+                      <button type="button" onclick="useItem('${it.uid}')" ${locked || noCoin ? 'disabled' : ''} style="display:flex;align-items:center;gap:7px;text-align:left;flex:1;min-width:0;">
+                        <span class="held-item-thumb">${iart ? `<img src="${iart}" />` : '<span style="font-size:9px;color:#94a3b8;">道具</span>'}</span>
+                        <span class="held-item-info">
+                          <span class="held-item-name">${it.name}${noCoin ? '（需 1 金幣）' : ''}</span>
+                          <span class="held-item-desc">${it.desc}</span>
+                        </span>
+                      </button>
+                      <button type="button" class="zoom-btn" onclick="zoomItem('${it.id}', event)" style="align-self:flex-start;flex-shrink:0;">放大</button>
+                    </div>`;
                   }).join('')}
                 </div>
 
@@ -2902,7 +2858,7 @@
 
     function renderSupply() {
       const s = state.supply, p = state.player;
-      const marketFullyOwned = p.rewardDeck.length === 0 && s.rewardCoinsSpent >= s.revealed.length;
+      const marketFullyOwned = (p.rewardDeck.length + p.rewardDiscard.length) === 0 && s.rewardCoinsSpent >= s.revealed.length;
       return `
         ${renderTopBar()}
         <main class="supply-wrap">
@@ -2914,7 +2870,7 @@
 
           <section class="panel" style="display:flex;flex-direction:column;gap:10px;">
             <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;">
-              <b style="color:var(--cyan);">一、強化牌組（最多帶走 ${s.rewardCoinsSpent} 張，已選 ${s.selectedIds.length}｜獎勵牌庫剩 ${p.rewardDeck.length} 張）</b>
+              <b style="color:var(--cyan);">一、強化牌組（最多帶走 ${s.rewardCoinsSpent} 張，已選 ${s.selectedIds.length}｜獎勵牌庫剩 ${p.rewardDeck.length} 張・棄置市場牌 ${p.rewardDiscard.length} 張）</b>
               <button onclick="supplySpendCoin()" ${state.coins < 1 || marketFullyOwned ? 'disabled' : ''} class="btn btn-gold btn-sm">
                 ${marketFullyOwned ? '已可拿取檯面全部獎勵牌' : '花 1 金幣追加翻開並 +1 可拿額度'}
               </button>
@@ -2936,8 +2892,8 @@
                 const canBuy = state.coins >= 1 && stock > 0 && p.items.length < s.itemCap;
                 return `
                   <div class="shop-card">
-                    <div class="shop-card-art" data-art-key="${it.art}" data-art-alt="${esc(it.name)}">
-                      ${art ? `<img src="${art}" alt="${esc(it.name)}" />` : FALLBACK_BACK_SVG.item}
+                    <div class="shop-card-art" style="cursor:pointer;" title="點擊放大圖片" onclick="zoomItem('${id}', event)">
+                      ${art ? `<img src="${art}" />` : FALLBACK_BACK_SVG.item}
                     </div>
                     <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;">
                       <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -2945,7 +2901,10 @@
                         <span style="font-size:11px;color:#94a3b8;">庫存 ${stock}/${it.maxStock}</span>
                       </div>
                       <div style="font-size:11px;color:#cbd5e1;line-height:1.35;">${it.desc}</div>
-                      <button onclick="buyShopItem('${id}')" ${canBuy ? '' : 'disabled'} class="btn btn-xs btn-gold" style="margin-top:auto;">購買（1 金幣）</button>
+                      <div style="display:flex;gap:6px;align-items:center;margin-top:auto;">
+                        <button onclick="buyShopItem('${id}')" ${canBuy ? '' : 'disabled'} class="btn btn-xs btn-gold" style="flex:1;">購買（1 金幣）</button>
+                        <button type="button" class="zoom-btn" onclick="zoomItem('${id}', event)" style="padding:3px 7px;font-size:11px;">放大</button>
+                      </div>
                     </div>
                   </div>
                 `;
@@ -2992,7 +2951,7 @@
     }
 
     render();
-    startImgFolderLoad();
+    autoLoadImgZip();
   </script>
 </body>
 </html>
